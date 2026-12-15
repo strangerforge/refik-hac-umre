@@ -18,15 +18,20 @@ describe('Live FX auto-fetch & Android Audio/TTS fixes', () => {
     localStorage.clear();
   });
 
-  it('1) Auto-fetches live SAR->TRY rate on app launch and migrates legacy 9.8 default', async () => {
+  it('1) Auto-fetches intraday SAR/USD/EUR rates on launch, migrates legacy 9.8, and shows market update time', async () => {
     // Simulate a user upgrading from v1.1 where manualSarRate was saved as 9.8
     storage.set('settings', { manualSarRate: 9.8, language: 'tr' });
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes('open.er-api.com/v6/latest/SAR')) {
+      if (url.includes('finans.truncgil.com/v4/today.json')) {
         return new Response(
-          JSON.stringify({ rates: { TRY: 13.74, USD: 0.2666, EUR: 0.247 } }),
+          JSON.stringify({
+            Update_Date: '2026-12-15 17:52:01',
+            SAR: { Buying: 13.71, Selling: 13.74 },
+            USD: { Buying: 51.31, Selling: 51.35 },
+            EUR: { Buying: 55.2, Selling: 55.28 },
+          }),
           { status: 200 }
         );
       }
@@ -43,13 +48,42 @@ describe('Live FX auto-fetch & Android Audio/TTS fixes', () => {
     await waitFor(() => {
       expect(screen.getByText('13.74 TL')).toBeInTheDocument();
       expect(screen.getByDisplayValue('13.74')).toBeInTheDocument();
+      expect(screen.getByText(/1 USD = 51\.35 TL · 1 EUR = 55\.28 TL/)).toBeInTheDocument();
+      expect(screen.getByText(/Güncellendi: 17:52/)).toBeInTheDocument();
     });
+
+    const truncgilCall = fetchSpy.mock.calls.find(([u]) =>
+      String(u).includes('finans.truncgil.com/v4/today.json')
+    );
+    expect(truncgilCall?.[1]).toMatchObject({ cache: 'no-store' });
   });
 
-  it('2) Falls back to Frankfurter API when open.er-api fails', async () => {
+  it('2) Falls back to open.er-api when intraday source fails, and then to Frankfurter', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
+      if (url.includes('finans.truncgil.com')) {
+        return new Response('down', { status: 503 });
+      }
       if (url.includes('open.er-api.com')) {
+        return new Response(
+          JSON.stringify({ rates: { TRY: 13.8, USD: 0.266667, EUR: 0.25 } }),
+          { status: 200 }
+        );
+      }
+      return new Response('err', { status: 500 });
+    });
+
+    const erMetrics = await getCachedWeatherAndFx(true);
+    expect(erMetrics.isOffline).toBe(false);
+    expect(erMetrics.sarToTry).toBe(13.8);
+    expect(erMetrics.eurToTry).toBe(55.2);
+
+    vi.restoreAllMocks();
+    localStorage.clear();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('finans.truncgil.com') || url.includes('open.er-api.com')) {
         return new Response('down', { status: 503 });
       }
       if (url.includes('api.frankfurter.app')) {
@@ -58,10 +92,10 @@ describe('Live FX auto-fetch & Android Audio/TTS fixes', () => {
       return new Response('err', { status: 500 });
     });
 
-    const metrics = await getCachedWeatherAndFx(true);
-    expect(metrics.isOffline).toBe(false);
-    expect(metrics.sarToTry).toBe(14); // 52.5 / 3.75
-    expect(metrics.usdToTry).toBe(52.5);
+    const fxMetrics = await getCachedWeatherAndFx(true);
+    expect(fxMetrics.isOffline).toBe(false);
+    expect(fxMetrics.sarToTry).toBe(14); // 52.5 / 3.75
+    expect(fxMetrics.usdToTry).toBe(52.5);
   });
 
   it('3) AudioBar awaits stop before speaking and invokes native RefikSpeech on Android', async () => {

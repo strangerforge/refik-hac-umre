@@ -1,4 +1,4 @@
-export const APP_BUNDLE_VERSION = '1.4.0';
+export const APP_BUNDLE_VERSION = '1.4.1';
 export const NATIVE_VERSION_CODE = 4;
 export const OTA_MANIFEST_URL =
   'https://github.com/strangerforge/refik-ota/releases/latest/download/ota-manifest.json';

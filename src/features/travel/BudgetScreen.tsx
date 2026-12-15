@@ -11,10 +11,10 @@ export function BudgetScreen() {
   const { lang } = useTranslation();
 
   useEffect(() => {
-    if (liveMetrics.isOffline && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       void refreshMetrics();
     }
-  }, [liveMetrics.isOffline, refreshMetrics]);
+  }, [refreshMetrics]);
 
   const [sarInput, setSarInput] = useState('100');
   const [travelers, setTravelers] = useState(2);

@@ -14,8 +14,8 @@ const DEFAULT_METRICS: StatusMetrics = {
   meccaTempC: 32,
   medinaTempC: 27,
   sarToTry: 13.66,
-  usdToTry: 51.2,
-  eurToTry: 55.4,
+  usdToTry: 51.26,
+  eurToTry: 55.17,
   updatedAt: 'Çevrimdışı varsayılan',
   isOffline: true,
 };
@@ -48,12 +48,41 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { signal: controller.signal, cache: 'no-store' });
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+interface IntradayRateEntry {
+  Buying?: number | string;
+  Selling?: number | string;
+}
+
+interface IntradayFxPayload {
+  Update_Date?: string;
+  SAR?: IntradayRateEntry;
+  USD?: IntradayRateEntry;
+  EUR?: IntradayRateEntry;
+}
+
+function parseRateValue(entry?: IntradayRateEntry): number | null {
+  const raw = entry?.Selling ?? entry?.Buying;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw;
+  if (typeof raw === 'string') {
+    const normalized = raw.replace(/\s+/g, '').replace(',', '.');
+    const parsed = Number(normalized);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return null;
+}
+
+function extractTimeHHMM(rawDate?: string): string | null {
+  if (!rawDate) return null;
+  const match = rawDate.match(/(\d{2}:\d{2})/);
+  return match ? match[1] : null;
 }
 
 export async function getCachedWeatherAndFx(tryNetwork = false): Promise<StatusMetrics> {
@@ -64,10 +93,11 @@ export async function getCachedWeatherAndFx(tryNetwork = false): Promise<StatusM
   }
 
   try {
-    const [meccaRes, medinaRes, erApiRes] = await Promise.all([
+    const cacheBust = Date.now();
+    const [meccaRes, medinaRes, intradayRes] = await Promise.all([
       fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=21.4225&longitude=39.8262&current_weather=true'),
       fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=24.4672&longitude=39.6112&current_weather=true'),
-      fetchWithTimeout('https://open.er-api.com/v6/latest/SAR', 7000),
+      fetchWithTimeout(`https://finans.truncgil.com/v4/today.json?t=${cacheBust}`, 7000),
     ]);
 
     let anyUpdated = false;
@@ -92,26 +122,57 @@ export async function getCachedWeatherAndFx(tryNetwork = false): Promise<StatusM
         anyUpdated = true;
       }
     }
-    if (erApiRes?.ok) {
-      const er = (await erApiRes.json()) as {
-        rates?: { TRY?: number; USD?: number; EUR?: number };
-      };
-      if (typeof er.rates?.TRY === 'number' && er.rates.TRY > 0) {
-        next.sarToTry = Number(er.rates.TRY.toFixed(2));
-        if (typeof er.rates.USD === 'number' && er.rates.USD > 0) {
-          next.usdToTry = Number((er.rates.TRY / er.rates.USD).toFixed(2));
-        } else {
-          next.usdToTry = Number((er.rates.TRY * 3.75).toFixed(2));
+
+    // 1) Primary: Intraday minute-by-minute market rates (SAR, USD, EUR -> TRY)
+    if (intradayRes?.ok) {
+      try {
+        const intraday = (await intradayRes.json()) as IntradayFxPayload;
+        const sar = parseRateValue(intraday.SAR);
+        const usd = parseRateValue(intraday.USD);
+        const eur = parseRateValue(intraday.EUR);
+        if (sar || usd || eur) {
+          if (sar) next.sarToTry = Number(sar.toFixed(2));
+          if (usd) next.usdToTry = Number(usd.toFixed(2));
+          if (eur) next.eurToTry = Number(eur.toFixed(2));
+          if (!sar && usd) {
+            next.sarToTry = Number((usd / 3.75).toFixed(2));
+          }
+          const feedTime = extractTimeHHMM(intraday.Update_Date);
+          if (feedTime) {
+            next.updatedAt = feedTime;
+          }
+          anyUpdated = true;
+          fxUpdated = true;
         }
-        if (typeof er.rates.EUR === 'number' && er.rates.EUR > 0) {
-          next.eurToTry = Number((er.rates.TRY / er.rates.EUR).toFixed(2));
-        }
-        anyUpdated = true;
-        fxUpdated = true;
+      } catch {
+        // Fall through to secondary FX provider
       }
     }
 
-    // Automatic fallback to Frankfurter ECB API if primary FX endpoint failed
+    // 2) Secondary fallback: open.er-api.com (daily SAR/USD/EUR)
+    if (!fxUpdated) {
+      const erApiRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/SAR', 7000);
+      if (erApiRes?.ok) {
+        const er = (await erApiRes.json()) as {
+          rates?: { TRY?: number; USD?: number; EUR?: number };
+        };
+        if (typeof er.rates?.TRY === 'number' && er.rates.TRY > 0) {
+          next.sarToTry = Number(er.rates.TRY.toFixed(2));
+          if (typeof er.rates.USD === 'number' && er.rates.USD > 0) {
+            next.usdToTry = Number((er.rates.TRY / er.rates.USD).toFixed(2));
+          } else {
+            next.usdToTry = Number((er.rates.TRY * 3.75).toFixed(2));
+          }
+          if (typeof er.rates.EUR === 'number' && er.rates.EUR > 0) {
+            next.eurToTry = Number((er.rates.TRY / er.rates.EUR).toFixed(2));
+          }
+          anyUpdated = true;
+          fxUpdated = true;
+        }
+      }
+    }
+
+    // 3) Tertiary fallback: Frankfurter ECB API
     if (!fxUpdated) {
       const fxRes = await fetchWithTimeout(
         'https://api.frankfurter.app/latest?from=USD&to=TRY,EUR',
