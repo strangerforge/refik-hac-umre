@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+/* Self-hosted offline editorial typography (Turkish latin-ext + latin) */
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-400-ext.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-600-ext.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-700-ext.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RefikSans";
+  src: url("/fonts/Manrope-700.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "RefikSerif";
+  src: url("/fonts/Newsreader-600-ext.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RefikSerif";
+  src: url("/fonts/Newsreader-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "RefikSerif";
+  src: url("/fonts/Newsreader-700-ext.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "RefikSerif";
+  src: url("/fonts/Newsreader-700.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "RefikMushaf";
+  src: url("/fonts/Amiri-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "RefikIndoPak";
+  src: url("/fonts/NotoNastaliqUrdu-Regular.ttf") format("truetype"),
+       url("/fonts/NotoNaskhArabic-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root,
+html[data-theme="light"] {
+  --bg-page: #F7F3EA;
+  --bg-card: #FFFDF9;
+  --bg-elevated: #EFE9DC;
+  --bg-navy: #0F1D3A;
+  --bg-navy-soft: #1B2D52;
+  --text-primary: #121A2B;
+  --text-secondary: #48546B;
+  --text-on-navy: #F7F3EA;
+  --accent-gold: #D4A238;
+  --accent-gold-text: #8A6110;
+  --accent-gold-soft: #F5E8C7;
+  --border-subtle: #E2DACB;
+  --navy-border: rgba(212, 162, 56, 0.24);
+  --badge-farz: #9B2C2C;
+  --badge-vacip: #B45309;
+  --badge-sunnet: #1E6B52;
+  --badge-mustehap: #1D4ED8;
+  --danger: #C53030;
+  --success: #1E6B52;
+}
+
+html[data-theme="dark"] {
+  --bg-page: #0A1224;
+  --bg-card: #13203B;
+  --bg-elevated: #1B2C4E;
+  --bg-navy: #070D1A;
+  --bg-navy-soft: #1D3158;
+  --text-primary: #F4F1EA;
+  --text-secondary: #B4C0D6;
+  --text-on-navy: #F4F1EA;
+  --accent-gold: #E5B44B;
+  --accent-gold-text: #E5B44B;
+  --accent-gold-soft: #2A261A;
+  --border-subtle: #273B63;
+  --navy-border: rgba(229, 180, 75, 0.26);
+  --badge-farz: #E05252;
+  --badge-vacip: #E59A38;
+  --badge-sunnet: #38A17A;
+  --badge-mustehap: #60A5FA;
+  --danger: #E53E3E;
+  --success: #38A17A;
+}
+
+html[data-font-size="sm"] {
+  font-size: 14px;
+}
+html[data-font-size="md"] {
+  font-size: 16px;
+}
+html[data-font-size="lg"] {
+  font-size: 18px;
+}
+html[data-font-size="xl"] {
+  font-size: 20px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "RefikSans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+  overflow-x: hidden;
+  caret-color: var(--accent-gold-text);
+}
+
+::selection {
+  background-color: var(--accent-gold-soft);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .font-serif-title {
+    font-family: "RefikSerif", "Palatino Linotype", "Book Antiqua", serif;
+    letter-spacing: -0.015em;
+  }
+
+  .arabic-text {
+    direction: rtl;
+    text-align: right;
+    line-height: 2.1;
+    font-family: "RefikMushaf", "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+  }
+
+  html[data-arabic-font="indopak"] .arabic-text {
+    font-family: "RefikIndoPak", "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+    line-height: 2.3;
+  }
+
+  .refik-gold-text {
+    color: var(--accent-gold-text);
+  }
+
+  .refik-card {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    box-shadow: 0 2px 10px -4px rgba(15, 29, 58, 0.08);
+  }
+
+  .refik-navy-card {
+    width: 100%;
+    box-sizing: border-box;
+    background: linear-gradient(155deg, var(--bg-navy) 0%, var(--bg-navy-soft) 100%);
+    color: var(--text-on-navy);
+    border: 1px solid var(--navy-border);
+    border-radius: 1rem;
+    box-shadow: 0 10px 24px -12px rgba(7, 13, 26, 0.45);
+  }
+
+  .refik-gold-btn {
+    background-color: var(--accent-gold);
+    color: #0F1D3A;
+    font-weight: 700;
+    border-radius: 0.85rem;
+    transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease;
+  }
+  .refik-gold-btn:active {
+    transform: scale(0.975);
+  }
+
+  .refik-navy-btn {
+    background-color: var(--bg-navy);
+    color: var(--text-on-navy);
+    border: 1px solid var(--navy-border);
+    font-weight: 600;
+    border-radius: 0.85rem;
+    transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  }
+  .refik-navy-btn:active {
+    transform: scale(0.975);
+  }
+}
+
+/* Hide noisy scrollbar tracks on horizontal filter strips while keeping touch scroll */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Purposeful serene motion (Paket B) */
+@keyframes refikSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes refikFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes refikStarDraw {
+  from {
+    stroke-dashoffset: 360;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes refikEqWave {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes refikHaloPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.18);
+  }
+}
+
+.refik-sheet-in {
+  animation: refikSheetIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.refik-fade-slide {
+  animation: refikFadeSlide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.refik-star-draw {
+  stroke-dasharray: 360;
+  animation: refikStarDraw 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.refik-eq-bar {
+  transform-origin: bottom;
+  animation: refikEqWave 900ms ease-in-out infinite;
+}
+
+.refik-halo-pulse {
+  transform-origin: center;
+  animation: refikHaloPulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refik-sheet-in,
+  .refik-fade-slide,
+  .refik-star-draw,
+  .refik-eq-bar,
+  .refik-halo-pulse {
+    animation: none !important;
+  }
+}

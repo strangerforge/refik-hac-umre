@@ -1,0 +1,20 @@
+android/
+Mikat/
+ota-out/
+tests/
+docs/
+scripts/
+.superpowers/
+Uygulamanın Fotoğrafları/
+Uygulama Hakkında bilgiler.txt
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.log
+GEREKSINIMLER.md
+TASARIM.md
+node_modules/
+.env
+.env.*

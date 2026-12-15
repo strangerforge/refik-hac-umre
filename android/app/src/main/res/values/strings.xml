@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Refik: Hac &amp; Umre Arkadaşı</string>
+    <string name="title_activity_main">Refik: Hac &amp; Umre Arkadaşı</string>
+    <string name="package_name">com.refik.hacumre</string>
+    <string name="custom_url_scheme">com.refik.hacumre</string>
+</resources>
