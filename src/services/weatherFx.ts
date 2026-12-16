@@ -20,18 +20,104 @@ const DEFAULT_METRICS: StatusMetrics = {
   isOffline: true,
 };
 
+const HIJRI_MONTHS_TR = [
+  'Muharrem',
+  'Safer',
+  'Rebiülevvel',
+  'Rebiülahir',
+  'Cemaziyelevvel',
+  'Cemaziyelahir',
+  'Recep',
+  'Şaban',
+  'Ramazan',
+  'Şevval',
+  'Zilkade',
+  'Zilhicce',
+] as const;
+
+const HIJRI_MONTHS_EN = [
+  'Muharram',
+  'Safar',
+  "Rabi' al-Awwal",
+  "Rabi' al-Thani",
+  'Jumada al-Ula',
+  'Jumada al-Thani',
+  'Rajab',
+  "Sha'ban",
+  'Ramadan',
+  'Shawwal',
+  "Dhu al-Qi'dah",
+  'Dhu al-Hijjah',
+] as const;
+
+function gregorianToHijriFallback(date: Date): { day: number; month: number; year: number } {
+  const y = date.getFullYear();
+  const m = date.getMonth() + 1;
+  const day = date.getDate();
+  const jd =
+    Math.floor((1461 * (y + 4800 + Math.floor((m - 14) / 12))) / 4) +
+    Math.floor((367 * (m - 2 - 12 * Math.floor((m - 14) / 12))) / 12) -
+    Math.floor((3 * Math.floor((y + 4900 + Math.floor((m - 14) / 12)) / 100)) / 4) +
+    day -
+    32075;
+  let l = jd - 1948440 + 10632;
+  const n = Math.floor((l - 1) / 10631);
+  l = l - 10631 * n + 354;
+  const j =
+    Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) +
+    Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+  l =
+    l -
+    Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) -
+    Math.floor(j / 16) * Math.floor((15238 * j) / 43) +
+    29;
+  const month = Math.floor((24 * l) / 709);
+  const hDay = l - Math.floor((709 * month) / 24);
+  const year = 30 * n + j - 30;
+  return { day: hDay, month, year };
+}
+
 export function getHijriDateString(lang: 'tr' | 'en', date = new Date()): string {
+  let parts: { day: number; month: number; year: number } | null = null;
+
   try {
-    const locale = lang === 'tr' ? 'tr-TR-u-ca-islamic-umalqura' : 'en-US-u-ca-islamic-umalqura';
-    return new Intl.DateTimeFormat(locale, {
+    // Extract ONLY numeric Umm al-Qura fields to avoid broken Android WebView ICU month/era strings (e.g. "MÖ 07 Temmuz 1448")
+    const formatted = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
       day: 'numeric',
-      month: 'long',
+      month: 'numeric',
       year: 'numeric',
-    }).format(date);
+    }).formatToParts(date);
+
+    const day = Number(formatted.find((p) => p.type === 'day')?.value);
+    const month = Number(formatted.find((p) => p.type === 'month')?.value);
+    const year = Number(formatted.find((p) => p.type === 'year')?.value);
+
+    if (
+      Number.isInteger(day) &&
+      day >= 1 &&
+      day <= 30 &&
+      Number.isInteger(month) &&
+      month >= 1 &&
+      month <= 12 &&
+      Number.isInteger(year) &&
+      year >= 1300 &&
+      year <= 1700
+    ) {
+      parts = { day, month, year };
+    }
   } catch {
-    const approxYear = Math.floor((date.getFullYear() - 622) * (33 / 32));
-    return lang === 'tr' ? `Hicrî ${approxYear}` : `${approxYear} AH`;
+    parts = null;
   }
+
+  if (!parts) {
+    parts = gregorianToHijriFallback(date);
+  }
+
+  const monthName =
+    lang === 'tr' ? HIJRI_MONTHS_TR[parts.month - 1] : HIJRI_MONTHS_EN[parts.month - 1];
+  return lang === 'tr'
+    ? `${parts.day} ${monthName} ${parts.year}`
+    : `${parts.day} ${monthName} ${parts.year} AH`;
 }
 
 export function readCachedMetrics(): StatusMetrics {

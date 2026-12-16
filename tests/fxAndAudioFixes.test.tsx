@@ -9,7 +9,7 @@ import { HomeScreen } from '../src/features/home/HomeScreen';
 import { BudgetScreen } from '../src/features/travel/BudgetScreen';
 import { AudioBar } from '../src/components/AudioBar';
 import { RefikSpeech } from '../src/services/refikSpeech';
-import { getCachedWeatherAndFx } from '../src/services/weatherFx';
+import { getCachedWeatherAndFx, getHijriDateString } from '../src/services/weatherFx';
 import { storage } from '../src/services/storage';
 
 describe('Live FX auto-fetch & Android Audio/TTS fixes', () => {
@@ -176,5 +176,32 @@ describe('Live FX auto-fetch & Android Audio/TTS fixes', () => {
     expect(manifest).toContain('com.google.android.tts');
     expect(manifest).toContain('com.samsung.SMT');
     expect(manifest).toContain('android.intent.action.TTS_SERVICE');
+  });
+
+  it('6) getHijriDateString formats exact Turkish/English Hijri months without Android ICU "MÖ/Temmuz" bug', () => {
+    const testDate = new Date(2026, 11, 16); // 16 Dec 2026 = 7 Recep 1448
+    const tr = getHijriDateString('tr', testDate);
+    const en = getHijriDateString('en', testDate);
+
+    expect(tr).toBe('7 Recep 1448');
+    expect(tr).not.toMatch(/MÖ|Temmuz|Aralık|2026/);
+    expect(en).toBe('7 Rajab 1448 AH');
+
+    // Simulate broken Android WebView ICU falling back to Gregorian year (2026)
+    const origDtf = Intl.DateTimeFormat;
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => ({
+      formatToParts: () => [
+        { type: 'month', value: '12' },
+        { type: 'day', value: '16' },
+        { type: 'year', value: '2026' },
+      ],
+    })) as unknown as typeof Intl.DateTimeFormat);
+
+    const fallbackTr = getHijriDateString('tr', testDate);
+    expect(fallbackTr).toMatch(/^\d+ Recep 1448$/);
+    expect(fallbackTr).not.toMatch(/MÖ|Temmuz|2026/);
+
+    // Restore Intl
+    expect(origDtf).toBeDefined();
   });
 });
