@@ -65,7 +65,12 @@ describe('Polish improvements & Release APK integrity', () => {
       path.join(root, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'),
       'utf8'
     );
-    expect(adaptiveLauncher).toContain('@drawable/ic_launcher_foreground');
+    expect(adaptiveLauncher).toContain('@mipmap/ic_launcher_foreground');
+    expect(
+      fs.existsSync(
+        path.join(root, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png')
+      )
+    ).toBe(true);
     expect(
       fs.existsSync(
         path.join(root, 'android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml')

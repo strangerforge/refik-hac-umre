@@ -11,35 +11,13 @@ function RefikSealLogo() {
   return (
     <div
       aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-gold)]/55 bg-white/5 shadow-inner"
+      className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[var(--accent-gold)]/55 bg-[#0C1325] shadow-inner"
     >
-      <svg viewBox="0 0 36 36" className="h-6 w-6">
-        {/* 8-pointed Rub el Hizb geometric seal */}
-        <rect
-          x="7"
-          y="7"
-          width="22"
-          height="22"
-          rx="2.5"
-          fill="none"
-          stroke="#D4A238"
-          strokeWidth="1.5"
-        />
-        <rect
-          x="7"
-          y="7"
-          width="22"
-          height="22"
-          rx="2.5"
-          fill="none"
-          stroke="#D4A238"
-          strokeWidth="1.5"
-          transform="rotate(45 18 18)"
-        />
-        {/* Kaaba inner silhouette */}
-        <rect x="13" y="13" width="10" height="10" rx="1.2" fill="#070D1A" stroke="#E5B44B" strokeWidth="1.2" />
-        <line x1="13" y1="16.5" x2="23" y2="16.5" stroke="#E5B44B" strokeWidth="1.5" />
-      </svg>
+      <img
+        src="/icons/icon-192.png"
+        alt=""
+        className="h-full w-full object-cover"
+      />
     </div>
   );
 }
