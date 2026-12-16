@@ -1,0 +1,45 @@
+<div align="center">
+
+# Refik: Hac & Umre Arkadaşı
+
+**Ücretsiz, reklamsız, üyeliksiz ve öncelikli çevrimdışı (offline-first) Android & Web Hac ve Umre rehber uygulaması.**
+
+[English README](README.md) · [Canlı Web Önizleme](https://tavaf.vercel.app) · [Android APK İndir](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
+
+[![Sürüm](https://img.shields.io/github/v/release/strangerforge/refik-hac-umre?color=D4A238&label=S%C3%BCr%C3%BCm)](https://github.com/strangerforge/refik-hac-umre/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/strangerforge/refik-hac-umre/ci.yml?label=CI)](https://github.com/strangerforge/refik-hac-umre/actions)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-0F1D3A.svg)](LICENSE)
+[![Canlı Site](https://img.shields.io/badge/Canl%C4%B1%20%C3%96nizleme-tavaf.vercel.app-1E3A5F)](https://tavaf.vercel.app)
+
+</div>
+
+---
+
+## Öne Çıkan Özellikler
+
+- **%100 Çevrimdışı Temel Deneyim:** Tüm ibadet rehberleri, tavaf/sa'y sayacı, dualar, Kur'an, kıble pusulası, namaz vakitleri ve acil durum araçları uçak modunda sorunsuz çalışır.
+- **Adım Adım Umre & Hac Rehberi:** 4 mezhep (Hanefî, Şâfiî, Mâlikî, Hanbelî) fıkıh notları, kadınlara özel durum rehberi, mikat & ihram yasakları ve adım takip sistemi.
+- **Tavaf & Sa'y Sayacı:** 2D/3D Kâbe görseli, 7 şavt boncuğu, GPS + kapalı alan adım sayacı, şavtlara özel dualar, titreşim, ekranı açık tutma ve PDF ibadet özeti dışa aktarımı.
+- **Çevrimdışı Kur'an & Dualar:** 114 sure (6.236 ayet), Arapça + Türkçe okunuş + mealli 194+ dua, 13 gömülü çevrimdışı Arapça MP3 tilaveti ve özel Android sesli okuma eklentisi (`RefikSpeechPlugin`).
+- **Namaz Vakitleri, Kıble & Harita:** 325+ şehir için astronomik çevrimdışı namaz vakitleri (`adhan`), pusula destekli kıble bulucu, 47 Siyer & Harem ziyareti noktası, çevrimdışı Otel / Kapı / Ayakkabılık konum & fotoğraf kaydedici.
+- **Yolculuk & Güvenlik Araçları:** Dakikalık canlı SAR/USD/EUR kur çevirici (3 kademeli yedekli), çoklu para birimli bütçe planlayıcı, hazırlık listesi, sunucusuz Aile Kodu paylaşımı ve 3 dilli (TR/EN/AR) Acil Durum (SOS) kimlik kartı.
+- **Otomatik Android OTA Güncelleme:** Özel Capacitor eklentisi (`RefikOtaPlugin`) ile APK silmeden HTTPS + SHA-256 doğrulamalı ve 10 saniyelik otomatik geri alma korumalı güncelleme.
+- **Tamamen Ücretsiz & Reklamsız:** Üyelik yok, reklam yok, abonelik yok, veri takibi yok. Ana dil %100 Türkçe (Ayarlardan isteğe bağlı İngilizce).
+
+## Geliştirici Komutları
+
+```bash
+npm install
+npm run dev          # Yerel geliştirme sunucusu
+npm test             # Tüm otomatik testler (Vitest - 65 test)
+npm run build        # Üretim web derlemesi
+npm run android:sync # Web derlemesi + Capacitor Android senkronizasyonu
+```
+
+## Gizlilik & İmzalama Notu
+
+`android/app/refik-release.jks`, `android/keystore.properties`, `android/local.properties`, `.env.local` ve derlenmiş `*.apk` dosyaları güvenlik gereği `.gitignore` ile repo dışında tutulur. Kendi imzalı Release APK dosyanızı derlemek için kendi imza anahtarınızı ve `android/keystore.properties` dosyanızı yerel olarak eklemeniz gerekir.
+
+## Lisans
+
+[MIT Lisansı](LICENSE) altında açık kaynak olarak sunulmaktadır.
