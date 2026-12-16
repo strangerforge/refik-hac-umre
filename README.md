@@ -6,7 +6,7 @@
 
 **Free, ad-free, registration-free, offline-first Installable PWA & Android APK companion for Hajj and Umrah pilgrims.**
 
-[Türkçe README](README.tr.md) · [Open Live PWA](https://tavaf.vercel.app) · [Download Android APK](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
+[Türkçe README](README.tr.md) · [Open Live PWA](https://tavaf.vercel.app) · [Download Android APK](https://github.com/strangerforge/refik-hac-umre/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
 
 [![Release](https://img.shields.io/github/v/release/strangerforge/refik-hac-umre?color=D4A238&label=Release)](https://github.com/strangerforge/refik-hac-umre/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/strangerforge/refik-hac-umre/ci.yml?label=CI)](https://github.com/strangerforge/refik-hac-umre/actions)

@@ -107,7 +107,7 @@ describe('OTA Automatic Update Support', () => {
       'utf8'
     );
 
-    expect(OTA_MANIFEST_URL).toMatch(/^https:\/\/github\.com\/strangerforge\/refik-ota\//);
+    expect(OTA_MANIFEST_URL).toMatch(/^https:\/\/github\.com\/strangerforge\/refik-hac-umre\//);
     expect(mainActivity).toContain('registerPlugin(RefikOtaPlugin.class)');
     expect(plugin).toContain('SHA-256');
     expect(plugin).toContain('Zip-Slip');

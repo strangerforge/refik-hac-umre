@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
 const OUT_DIR = path.join(ROOT, 'ota-out');
-const REPO = 'strangerforge/refik-ota';
+const REPO = 'strangerforge/refik-hac-umre';
 
 // Standard CRC32 table for pure-Node POSIX-slash ZIP builder (avoids Windows backslash ZipInputStream issues)
 const CRC_TABLE = new Uint32Array(256);
@@ -132,7 +132,7 @@ function main() {
       : 'Performans, icerik ve hata duzeltmeleri iceren yeni surum.';
 
   const { version, minNativeVersionCode } = readVersionInfo();
-  const tag = `ota-v${version}`;
+  const tag = `v${version}`;
 
   console.log(`[Refik OTA] Building web bundle v${version}...`);
   execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
@@ -189,7 +189,7 @@ function main() {
   } else {
     console.log(`[Refik OTA] Creating release ${tag} on ${REPO}...`);
     execSync(
-      `gh release create ${tag} ${quotedAssets} --repo ${REPO} --title "Refik OTA v${version}" --notes "${notesTr.replace(/"/g, "'")}" --latest`,
+      `gh release create ${tag} ${quotedAssets} --repo ${REPO} --title "Refik v${version}" --notes "${notesTr.replace(/"/g, "'")}" --latest`,
       { stdio: 'inherit' }
     );
   }
