@@ -85,7 +85,10 @@ describe('OTA Automatic Update Support', () => {
       </AppProvider>
     );
 
-    expect(screen.getByText(`v${APP_BUNDLE_VERSION}`)).toBeInTheDocument();
+    expect(screen.getAllByText(`v${APP_BUNDLE_VERSION}`).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Hakkında')).toBeInTheDocument();
+    const devLink = screen.getByRole('link', { name: /strangerforge/i });
+    expect(devLink).toHaveAttribute('href', 'https://github.com/strangerforge');
     fireEvent.click(screen.getByRole('button', { name: /Güncellemeleri Kontrol Et/i }));
 
     await waitFor(() => {

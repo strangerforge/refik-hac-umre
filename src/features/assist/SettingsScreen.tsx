@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, ShieldCheck, RefreshCw, DownloadCloud, RotateCcw } from 'lucide-react';
+import { Trash2, ShieldCheck, RefreshCw, DownloadCloud, RotateCcw, Info, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { Capacitor } from '@capacitor/core';
@@ -328,6 +328,40 @@ export function SettingsScreen() {
             )}
           </div>
         )}
+      </section>
+
+      {/* About / Developer Info */}
+      <section className="refik-card space-y-2.5 p-4">
+        <div className="flex items-center gap-2">
+          <Info className="h-4 w-4 text-[var(--accent-gold)]" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            {lang === 'tr' ? 'Hakkında' : 'About'}
+          </h3>
+        </div>
+        <div className="divide-y divide-[var(--border-subtle)] text-xs">
+          <div className="flex items-center justify-between py-2">
+            <span className="text-[var(--text-secondary)]">
+              {lang === 'tr' ? 'Sürüm' : 'Version'}
+            </span>
+            <span className="font-bold">
+              v{otaInfo?.activeOtaVersion || APP_BUNDLE_VERSION}
+            </span>
+          </div>
+          <div className="flex items-center justify-between py-2">
+            <span className="text-[var(--text-secondary)]">
+              {lang === 'tr' ? 'Geliştirici' : 'Developer'}
+            </span>
+            <a
+              href="https://github.com/strangerforge"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-[var(--accent-gold-text)] underline-offset-2 hover:underline"
+            >
+              <span>strangerforge</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
       </section>
 
       {/* Local Data Reset */}
