@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, ShieldCheck, RefreshCw, DownloadCloud, RotateCcw, Info, ExternalLink } from 'lucide-react';
+import { Trash2, ShieldCheck, RefreshCw, DownloadCloud, RotateCcw, Info, ExternalLink, PlusSquare } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { Capacitor } from '@capacitor/core';
 import { APK_DOWNLOAD_URL, APP_BUNDLE_VERSION } from '../../version';
+import { isStandalonePwa, triggerPwaInstall } from '../../services/pwaInstall';
 import {
   applyOtaUpdateNow,
   checkAndDownloadOtaUpdate,
@@ -22,6 +23,7 @@ export function SettingsScreen() {
   const [otaInfo, setOtaInfo] = useState<OtaInfo | null>(null);
   const [otaChecking, setOtaChecking] = useState(false);
   const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
+  const [pwaHint, setPwaHint] = useState<string | null>(null);
 
   useEffect(() => {
     void getOtaInfo().then(setOtaInfo);
@@ -224,13 +226,40 @@ export function SettingsScreen() {
         </p>
 
         <div className="flex flex-wrap gap-2">
+          {!Capacitor.isNativePlatform() && !isStandalonePwa() && (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await triggerPwaInstall();
+                if (res === 'manual_ios') {
+                  setPwaHint(
+                    lang === 'tr'
+                      ? 'Safari alt menüsünden Paylaş → "Ana Ekrana Ekle" seçeneğine dokunun.'
+                      : 'Tap Share → "Add to Home Screen" in Safari.'
+                  );
+                } else if (res === 'manual_browser') {
+                  setPwaHint(
+                    lang === 'tr'
+                      ? 'Tarayıcı menüsünden (⋮) "Uygulamayı yükle" seçeneğini kullanın.'
+                      : 'Use your browser menu (⋮) → "Install app".'
+                  );
+                } else {
+                  setPwaHint(null);
+                }
+              }}
+              className="refik-gold-btn flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs"
+            >
+              <PlusSquare className="h-3.5 w-3.5" />
+              <span>{lang === 'tr' ? 'PWA Olarak Yükle' : 'Install as PWA'}</span>
+            </button>
+          )}
           {!Capacitor.isNativePlatform() && (
             <a
               href={APK_DOWNLOAD_URL}
               download="Refik-Hac-Umre-Arkadasi.apk"
-              className="refik-gold-btn flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs no-underline"
+              className="refik-navy-btn flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs no-underline"
             >
-              <DownloadCloud className="h-3.5 w-3.5" />
+              <DownloadCloud className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
               <span>{lang === 'tr' ? 'Android APK İndir' : 'Download Android APK'}</span>
             </a>
           )}
@@ -264,6 +293,11 @@ export function SettingsScreen() {
           )}
         </div>
 
+        {pwaHint && (
+          <p className="rounded-xl bg-[var(--bg-elevated)] p-2.5 text-xs text-[var(--text-secondary)]">
+            {pwaHint}
+          </p>
+        )}
         {otaResult && (
           <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 text-xs">
             {otaResult.status === 'up_to_date' && (

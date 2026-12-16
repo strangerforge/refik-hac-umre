@@ -140,6 +140,7 @@ describe('Polish improvements & Release APK integrity', () => {
     expect(gradle).toContain('debuggable false');
     expect(gradle).toContain('minifyEnabled true');
     expect(gradle).toContain('enableV3Signing true');
-    expect(gradle).toMatch(/versionCode\s+[2-9]/);
+    const verMatch = gradle.match(/versionCode\s+(\d+)/);
+    expect(Number(verMatch?.[1])).toBeGreaterThanOrEqual(2);
   });
 });

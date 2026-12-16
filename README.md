@@ -1,22 +1,45 @@
 <div align="center">
 
+<img src="public/icons/icon-192.png" width="88" height="88" alt="Refik App Icon" />
+
 # Refik: Hajj & Umrah Companion
 
-**Free, ad-free, registration-free, offline-first Android & Web companion for Hajj and Umrah pilgrims.**
+**Free, ad-free, registration-free, offline-first Installable PWA & Android APK companion for Hajj and Umrah pilgrims.**
 
-[Türkçe README](README.tr.md) · [Live Web Preview](https://tavaf.vercel.app) · [Download Android APK](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
+[Türkçe README](README.tr.md) · [Open Live PWA](https://tavaf.vercel.app) · [Download Android APK](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
 
 [![Release](https://img.shields.io/github/v/release/strangerforge/refik-hac-umre?color=D4A238&label=Release)](https://github.com/strangerforge/refik-hac-umre/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/strangerforge/refik-hac-umre/ci.yml?label=CI)](https://github.com/strangerforge/refik-hac-umre/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0F1D3A.svg)](LICENSE)
-[![Live Preview](https://img.shields.io/badge/Web%20Preview-tavaf.vercel.app-1E3A5F)](https://tavaf.vercel.app)
+[![PWA](https://img.shields.io/badge/PWA-Installable%20%E2%80%A2%20Offline-0F1D3A?logo=pwa&logoColor=D4A238)](https://tavaf.vercel.app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
 
 </div>
 
 ---
 
+## Interactive Preview (GIF)
+
+<div align="center">
+  <img src="docs/screenshots/refik-demo.gif" width="280" alt="Refik App Demo Walkthrough" />
+</div>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Home Screen" /><br/><sub><b>Home &amp; Daily Hub</b></sub></td>
+    <td align="center"><img src="docs/screenshots/guides.png" width="180" alt="Umrah & Hajj Guides" /><br/><sub><b>Step-by-Step Guides</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tawaf.png" width="180" alt="Tawaf Counter" /><br/><sub><b>Tawaf &amp; Sa'y Counter</b></sub></td>
+    <td align="center"><img src="docs/screenshots/duas.png" width="180" alt="Duas & Audio" /><br/><sub><b>Duas &amp; Offline Audio</b></sub></td>
+    <td align="center"><img src="docs/screenshots/dark-mode.png" width="180" alt="Dark Mode" /><br/><sub><b>Night / Dark Mode</b></sub></td>
+  </tr>
+</table>
+
+---
+
 ## Highlights
 
+- **Installable PWA + Android APK:** Open [tavaf.vercel.app](https://tavaf.vercel.app) on Android, iOS, or Desktop and install directly to your home screen as a full-screen offline PWA (with Service Worker + Web App Manifest), or install the signed native Android APK.
 - **100% Offline-First Core:** All worship guides, counters, prayers, Quran, Qibla compass, prayer times, and emergency tools work in airplane mode.
 - **Step-by-Step Umrah & Hajj Guides:** Interactive guides with 4-madhhab notes (Hanafi, Shafi'i, Maliki, Hanbali), gender-specific rulings, Miqat & Ihram prohibitions, and progress tracking.
 - **Tawaf & Sa'y Counter:** 2D/3D Kaaba visual, 7-bead Tasbih, GPS + indoor step-counter mode, lap-specific duas, Haptics, Keep-Awake, and PDF worship history export.
@@ -28,10 +51,10 @@
 
 ## Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Lucide Icons, self-hosted WOFF2 fonts (`Manrope` & `Newsreader`)
+- **Frontend & PWA:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Web App Manifest, Service Worker (`public/sw.js`), self-hosted WOFF2 fonts (`Manrope` & `Newsreader`)
 - **Mobile Runtime:** Capacitor 7 (Android `minSdk 23` → `targetSdk 35`) + custom Java plugins (`RefikSpeechPlugin`, `RefikOtaPlugin`)
 - **Offline Engines:** `adhan` (prayer times), `jspdf` (PDF summary export), local `quran_full.json`, embedded MP3s
-- **Testing & CI:** Vitest + React Testing Library (**65 automated tests across 15 suites**), GitHub Actions CI
+- **Testing & CI:** Vitest + React Testing Library (**66 automated tests across 15 suites**), GitHub Actions CI
 
 ## Quick Start
 
@@ -39,7 +62,7 @@
 npm install
 npm run dev          # Local development server
 npm test             # Run all automated tests (Vitest)
-npm run build        # Production web build
+npm run build        # Production web & PWA build
 npm run android:sync # Build web bundle and sync Capacitor Android project
 ```
 

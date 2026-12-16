@@ -124,6 +124,7 @@ describe('OTA Automatic Update Support', () => {
     );
     const link = screen.getByRole('link', { name: /APK İndir/i });
     expect(link).toHaveAttribute('href', APK_DOWNLOAD_URL);
+    expect(screen.getByRole('button', { name: /PWA/i })).toBeInTheDocument();
     unmount();
 
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
@@ -133,5 +134,23 @@ describe('OTA Automatic Update Support', () => {
       </AppProvider>
     );
     expect(container.textContent?.trim()).toBe('');
+  });
+
+  it('6) PWA manifest, Service Worker, icons, and README demo assets exist and are valid', () => {
+    const root = path.resolve(__dirname, '..');
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(root, 'public/manifest.webmanifest'), 'utf8')
+    );
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.short_name).toBe('Refik');
+    expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
+
+    const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
+    expect(sw).toContain('refik-pwa-');
+    expect(sw).toContain('caches.open');
+
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-192.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-512.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'docs/screenshots/refik-demo.gif'))).toBe(true);
   });
 });

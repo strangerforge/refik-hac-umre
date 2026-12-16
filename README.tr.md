@@ -1,22 +1,45 @@
 <div align="center">
 
+<img src="public/icons/icon-192.png" width="88" height="88" alt="Refik Uygulama İkonu" />
+
 # Refik: Hac & Umre Arkadaşı
 
-**Ücretsiz, reklamsız, üyeliksiz ve öncelikli çevrimdışı (offline-first) Android & Web Hac ve Umre rehber uygulaması.**
+**Ücretsiz, reklamsız, üyeliksiz ve öncelikli çevrimdışı (offline-first) yüklenebilir PWA & Android APK Hac ve Umre rehberi.**
 
-[English README](README.md) · [Canlı Web Önizleme](https://tavaf.vercel.app) · [Android APK İndir](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
+[English README](README.md) · [Canlı PWA'yı Aç](https://tavaf.vercel.app) · [Android APK İndir](https://github.com/strangerforge/refik-ota/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
 
 [![Sürüm](https://img.shields.io/github/v/release/strangerforge/refik-hac-umre?color=D4A238&label=S%C3%BCr%C3%BCm)](https://github.com/strangerforge/refik-hac-umre/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/strangerforge/refik-hac-umre/ci.yml?label=CI)](https://github.com/strangerforge/refik-hac-umre/actions)
-[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-0F1D3A.svg)](LICENSE)
-[![Canlı Site](https://img.shields.io/badge/Canl%C4%B1%20%C3%96nizleme-tavaf.vercel.app-1E3A5F)](https://tavaf.vercel.app)
+[![PWA](https://img.shields.io/badge/PWA-Y%C3%BCklenebilir%20%E2%80%A2%20%C3%87evrimd%C4%B1%C5%9F%C4%B1-0F1D3A?logo=pwa&logoColor=D4A238)](https://tavaf.vercel.app)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-10B981.svg)](LICENSE)
 
 </div>
 
 ---
 
+## Uygulama Önizleme (GIF)
+
+<div align="center">
+  <img src="docs/screenshots/refik-demo.gif" width="280" alt="Refik Uygulama Demo Önizlemesi" />
+</div>
+
+## Ekran Görüntüleri
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Ana Ekran" /><br/><sub><b>Ana Ekran &amp; Özet</b></sub></td>
+    <td align="center"><img src="docs/screenshots/guides.png" width="180" alt="Umre ve Hac Rehberi" /><br/><sub><b>Adım Adım Rehberler</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tawaf.png" width="180" alt="Tavaf Sayacı" /><br/><sub><b>Tavaf &amp; Sa'y Sayacı</b></sub></td>
+    <td align="center"><img src="docs/screenshots/duas.png" width="180" alt="Dualar ve Sesli Dinleme" /><br/><sub><b>Dualar &amp; Çevrimdışı Ses</b></sub></td>
+    <td align="center"><img src="docs/screenshots/dark-mode.png" width="180" alt="Gece Modu" /><br/><sub><b>Gece Modu</b></sub></td>
+  </tr>
+</table>
+
+---
+
 ## Öne Çıkan Özellikler
 
+- **Yüklenebilir PWA + Android APK:** Android, iPhone (Safari) veya bilgisayardan [tavaf.vercel.app](https://tavaf.vercel.app) adresini açıp tek dokunuşla **Ana Ekrana Ekle (PWA)** ile çevrimdışı uygulama olarak yükleyebilir ya da imzalı Android APK dosyasını kurabilirsiniz.
 - **%100 Çevrimdışı Temel Deneyim:** Tüm ibadet rehberleri, tavaf/sa'y sayacı, dualar, Kur'an, kıble pusulası, namaz vakitleri ve acil durum araçları uçak modunda sorunsuz çalışır.
 - **Adım Adım Umre & Hac Rehberi:** 4 mezhep (Hanefî, Şâfiî, Mâlikî, Hanbelî) fıkıh notları, kadınlara özel durum rehberi, mikat & ihram yasakları ve adım takip sistemi.
 - **Tavaf & Sa'y Sayacı:** 2D/3D Kâbe görseli, 7 şavt boncuğu, GPS + kapalı alan adım sayacı, şavtlara özel dualar, titreşim, ekranı açık tutma ve PDF ibadet özeti dışa aktarımı.
@@ -31,8 +54,8 @@
 ```bash
 npm install
 npm run dev          # Yerel geliştirme sunucusu
-npm test             # Tüm otomatik testler (Vitest - 65 test)
-npm run build        # Üretim web derlemesi
+npm test             # Tüm otomatik testler (Vitest - 66 test)
+npm run build        # Üretim web & PWA derlemesi
 npm run android:sync # Web derlemesi + Capacitor Android senkronizasyonu
 ```
 
