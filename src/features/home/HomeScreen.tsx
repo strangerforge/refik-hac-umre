@@ -83,7 +83,7 @@ export function HomeScreen({ nextPrayer }: { nextPrayer?: NextPrayerBrief }) {
 
   return (
     <div className="space-y-4">
-      {/* Greeting & Free Badge (single-line safe) */}
+      {/* Greeting & Hijri Date Badge */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -91,8 +91,11 @@ export function HomeScreen({ nextPrayer }: { nextPrayer?: NextPrayerBrief }) {
           </p>
           <h2 className="font-serif-title text-lg font-bold leading-snug">{t('appName')}</h2>
         </div>
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--accent-gold-soft)] px-2.5 py-1 text-xs font-bold text-[var(--accent-gold-text)]">
-          0 TL
+        <span
+          title={hijriDate}
+          className="max-w-[45%] shrink-0 truncate whitespace-nowrap rounded-full bg-[var(--accent-gold-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-gold-text)]"
+        >
+          {hijriDate}
         </span>
       </div>
 
