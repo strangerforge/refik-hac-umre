@@ -96,7 +96,8 @@ export function WebApkDownloadBanner() {
           </button>
           <a
             href={APK_DOWNLOAD_URL}
-            download="Refik-Hac-Umre-Arkadasi.apk"
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white no-underline transition-colors active:bg-white/20"
           >
             <Download className="h-3.5 w-3.5 text-[var(--accent-gold)]" />

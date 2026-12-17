@@ -256,7 +256,8 @@ export function SettingsScreen() {
           {!Capacitor.isNativePlatform() && (
             <a
               href={APK_DOWNLOAD_URL}
-              download="Refik-Hac-Umre-Arkadasi.apk"
+              target="_blank"
+              rel="noopener noreferrer"
               className="refik-navy-btn flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs no-underline"
             >
               <DownloadCloud className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
