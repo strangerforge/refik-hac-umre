@@ -1,4 +1,4 @@
-const CACHE_NAME = 'refik-pwa-v1.5.2';
+const CACHE_NAME = 'refik-pwa-v1.5.2-c';
 const CORE_ASSETS = [
   '/',
   '/index.html',
