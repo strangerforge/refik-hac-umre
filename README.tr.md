@@ -2,11 +2,15 @@
 
 <img src="public/icons/icon-192.png" width="88" height="88" alt="Refik Uygulama İkonu" />
 
+<p>
+  <a href="README.md">English</a> · <strong>Türkçe</strong>
+</p>
+
 # Refik: Hac & Umre Arkadaşı
 
 **Ücretsiz, reklamsız, üyeliksiz ve öncelikli çevrimdışı (offline-first) yüklenebilir PWA & Android APK Hac ve Umre rehberi.**
 
-[English README](README.md) · [Canlı PWA'yı Aç](https://tavaf.vercel.app) · [Android APK İndir](https://github.com/strangerforge/refik-hac-umre/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
+[Canlı PWA'yı Aç](https://tavaf.vercel.app) · [Android APK İndir](https://github.com/strangerforge/refik-hac-umre/releases/latest/download/Refik-Hac-Umre-Arkadasi.apk)
 
 [![Sürüm](https://img.shields.io/github/v/release/strangerforge/refik-hac-umre?color=D4A238&label=S%C3%BCr%C3%BCm)](https://github.com/strangerforge/refik-hac-umre/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/strangerforge/refik-hac-umre/ci.yml?label=CI)](https://github.com/strangerforge/refik-hac-umre/actions)
