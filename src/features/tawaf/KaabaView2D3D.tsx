@@ -421,11 +421,11 @@ export function KaabaView2D3D({
               </div>
             </div>
 
-            <span className="pointer-events-none absolute left-2.5 bottom-2 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-[#F7F3EA]">
+            <span className="pointer-events-none absolute left-2.5 top-2 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-[#F7F3EA]">
               {lang === 'tr' ? 'Döndürmek için sürükleyin' : 'Drag to rotate'}
             </span>
-            <div className="pointer-events-none absolute right-2.5 bottom-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] text-[#F7F3EA]/90">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#10B981]" />
+            <div className="pointer-events-none absolute right-2.5 bottom-2 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] text-[#F7F3EA]/90">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
               <span>{lang === 'tr' ? 'Hacerülesved (Başlangıç)' : 'Hajar al-Aswad (Start)'}</span>
             </div>
           </div>
