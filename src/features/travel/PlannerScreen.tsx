@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, Bell } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
-import { generateItinerary, SAMPLE_PROGRAMS } from '../../data/programs';
+import { buildTripSummary, generateItinerary, SAMPLE_PROGRAMS } from '../../data/programs';
 import { calculateDailyTimes } from '../../services/prayerTimes';
 import { findCityById } from '../../data/cities';
 import { scheduleOptInNotifications } from '../../services/notifications';
@@ -26,6 +26,11 @@ export function PlannerScreen() {
         trip.targetUmrahs
       ),
     [trip.startDate, trip.meccaDays, trip.medinaDays, trip.firstCity, trip.targetUmrahs]
+  );
+
+  const tripSummary = useMemo(
+    () => buildTripSummary(trip.startDate, trip.meccaDays, trip.medinaDays, trip.firstCity, lang),
+    [trip.startDate, trip.meccaDays, trip.medinaDays, trip.firstCity, lang]
   );
 
   return (
@@ -161,18 +166,74 @@ export function PlannerScreen() {
             </div>
           </section>
 
+          {/* Trip Summary Date-Range Card */}
+          <section className="refik-navy-card space-y-2 p-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-[var(--accent-gold)]">
+                {lang === 'tr' ? 'Seyahat Özeti' : 'Trip Summary'}
+              </h3>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
+                {tripSummary.totalDays} {lang === 'tr' ? 'Gün' : 'Days'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {tripSummary.meccaRangeStr && (
+                <div className="rounded-xl bg-white/10 p-2">
+                  <p className="text-[10px] opacity-75">{lang === 'tr' ? 'Mekke Tarihleri' : 'Mecca Dates'}</p>
+                  <p className="font-bold">{tripSummary.meccaRangeStr}</p>
+                </div>
+              )}
+              {tripSummary.medinaRangeStr && (
+                <div className="rounded-xl bg-white/10 p-2">
+                  <p className="text-[10px] opacity-75">{lang === 'tr' ? 'Medine Tarihleri' : 'Medina Dates'}</p>
+                  <p className="font-bold">{tripSummary.medinaRangeStr}</p>
+                </div>
+              )}
+              {tripSummary.transferDateStr && (
+                <div className="rounded-xl bg-[var(--accent-gold)]/20 p-2">
+                  <p className="text-[10px] text-[var(--accent-gold)]">
+                    {lang === 'tr' ? 'Şehir Geçişi' : 'City Transfer'}
+                  </p>
+                  <p className="font-bold">
+                    {tripSummary.transferDateStr} ·{' '}
+                    {lang === 'tr' ? tripSummary.transferDirectionTr : tripSummary.transferDirectionEn}
+                  </p>
+                </div>
+              )}
+              <div className="rounded-xl bg-white/10 p-2">
+                <p className="text-[10px] opacity-75">{lang === 'tr' ? 'Dönüş Tarihi' : 'Return Date'}</p>
+                <p className="font-bold">{tripSummary.returnDateStr}</p>
+              </div>
+            </div>
+          </section>
+
           <div className="space-y-2.5">
             {itinerary.map((day) => (
-              <div key={day.dayNumber} className="refik-card p-3.5">
+              <div
+                key={day.dayNumber}
+                className={`refik-card p-3.5 ${day.isTransfer ? 'border-2 border-[var(--accent-gold)]' : ''}`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-[var(--bg-navy)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-gold)]">
-                    {day.dayNumber}. {lang === 'tr' ? 'Gün' : 'Day'} · {day.city}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full bg-[var(--bg-navy)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-gold)]">
+                      {day.dayNumber}. {lang === 'tr' ? 'Gün' : 'Day'} · {day.city}
+                    </span>
+                    {day.isTransfer && (
+                      <span className="rounded-full bg-[var(--accent-gold)] px-2 py-0.5 text-[10px] font-extrabold text-[#0F1D3A]">
+                        {lang === 'tr' ? 'Şehir Geçişi' : 'Transfer'}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[11px] text-[var(--text-secondary)]">{day.dateStr}</span>
                 </div>
                 <h3 className="mt-1.5 text-sm font-bold">
                   {lang === 'tr' ? day.titleTr : day.titleEn}
                 </h3>
+                {day.isTransfer && (
+                  <p className="mt-1 rounded-lg bg-[var(--accent-gold-soft)] px-2.5 py-1.5 text-[11px] font-semibold">
+                    {lang === 'tr' ? day.transferNoteTr : day.transferNoteEn}
+                  </p>
+                )}
                 <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--text-secondary)]">
                   {(lang === 'tr' ? day.activitiesTr : day.activitiesEn).map((a, i) => (
                     <li key={i}>{a}</li>

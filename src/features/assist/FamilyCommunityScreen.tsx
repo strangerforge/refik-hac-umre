@@ -21,7 +21,27 @@ export function FamilyCommunityScreen() {
     storage.get<FamilyPin[]>('family_pins', [])
   );
   const [status, setStatus] = useState('');
-  const [tripNote, setTripNote] = useState('Uhud Dağı & Kuba Mescidi taksi paylaşımı · Yarın 08:00');
+  const [postKind, setPostKind] = useState<'taksi' | 'gezi' | 'ulasim'>('taksi');
+  const [freeSeats, setFreeSeats] = useState(2);
+  const [meetingTime, setMeetingTime] = useState('Yarın 08:00');
+  const [meetingPlace, setMeetingPlace] = useState('Otel Lobisi / Kapı 79');
+  const [tripNote, setTripNote] = useState('Uhud Dağı & Kuba Mescidi taksi paylaşımı');
+
+  const composedPlanText = (() => {
+    const kindLabel =
+      postKind === 'taksi'
+        ? lang === 'tr'
+          ? 'Taksi Paylaşımı'
+          : 'Taxi Share'
+        : postKind === 'gezi'
+        ? lang === 'tr'
+          ? 'Ziyaret / Gezi'
+          : 'Group Tour'
+        : lang === 'tr'
+        ? 'Şehirlerarası Ulaşım'
+        : 'Transfer';
+    return `Refik ${kindLabel}\nRota/Not: ${tripNote}\nBoş Koltuk: ${freeSeats}\nSaat: ${meetingTime}\nBuluşma Yeri: ${meetingPlace}`;
+  })();
 
   const handleCreateSharePin = async () => {
     storage.set('family_code', familyCode);
@@ -62,11 +82,10 @@ export function FamilyCommunityScreen() {
   };
 
   const handleShareCommunityPlan = async () => {
-    const text = `Refik Kafile / Gezi Planı:\n${tripNote}`;
     try {
-      await Share.share({ title: 'Refik Gezi Planı', text });
+      await Share.share({ title: 'Refik Gezi Planı', text: composedPlanText });
     } catch {
-      if (navigator.clipboard) await navigator.clipboard.writeText(text).catch(() => undefined);
+      if (navigator.clipboard) await navigator.clipboard.writeText(composedPlanText).catch(() => undefined);
     }
     setStatus(lang === 'tr' ? 'Gezi/taksi planı paylaşıma hazır.' : 'Trip plan ready to share.');
   };
@@ -188,6 +207,63 @@ export function FamilyCommunityScreen() {
               ? 'Verilerinizi dış sunucuya açmadan, kendi kafile veya aile WhatsApp grubunuzda paylaşacağınız gezi/taksi planını tek tıkla hazırlayın.'
               : 'Compose and share trip/taxi plans directly with your own group without exposing personal data to external servers.'}
           </p>
+          <div className="grid grid-cols-3 gap-1.5 text-xs font-bold">
+            {(
+              [
+                { id: 'taksi', tr: '🚕 Taksi', en: '🚕 Taxi' },
+                { id: 'gezi', tr: '🕌 Gezi', en: '🕌 Tour' },
+                { id: 'ulasim', tr: '🚌 Ulaşım', en: '🚌 Transfer' },
+              ] as const
+            ).map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setPostKind(k.id)}
+                className={`rounded-xl py-2 ${
+                  postKind === k.id
+                    ? 'bg-[var(--bg-navy)] text-[var(--accent-gold)]'
+                    : 'bg-[var(--bg-elevated)]'
+                }`}
+              >
+                {k[lang]}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <label className="space-y-1">
+              <span className="font-semibold">{lang === 'tr' ? 'Boş Koltuk' : 'Free Seats'}</span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={freeSeats}
+                onChange={(e) => setFreeSeats(Math.max(1, Number(e.target.value)))}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-2 outline-none"
+              />
+            </label>
+            <label className="col-span-2 space-y-1">
+              <span className="font-semibold">{lang === 'tr' ? 'Buluşma Saati' : 'Meeting Time'}</span>
+              <input
+                type="text"
+                value={meetingTime}
+                onChange={(e) => setMeetingTime(e.target.value)}
+                placeholder={lang === 'tr' ? 'Örn. Yarın 08:00' : 'e.g. Tomorrow 08:00'}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-2 outline-none"
+              />
+            </label>
+            <label className="col-span-3 space-y-1">
+              <span className="font-semibold">{lang === 'tr' ? 'Buluşma Yeri' : 'Meeting Point'}</span>
+              <input
+                type="text"
+                value={meetingPlace}
+                onChange={(e) => setMeetingPlace(e.target.value)}
+                placeholder={lang === 'tr' ? 'Örn. Otel Lobisi / Kapı 79' : 'e.g. Hotel Lobby / Gate 79'}
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-2 outline-none"
+              />
+            </label>
+          </div>
+
           <div className="flex flex-wrap gap-1.5 text-[11px]">
             {[
               'Uhud Dağı & Kuba Mescidi taksi paylaşımı',
@@ -206,19 +282,30 @@ export function FamilyCommunityScreen() {
             ))}
           </div>
           <textarea
-            rows={3}
+            rows={2}
             value={tripNote}
             onChange={(e) => setTripNote(e.target.value)}
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-2.5 text-xs outline-none"
           />
-          <button
-            type="button"
-            onClick={handleShareCommunityPlan}
-            className="refik-gold-btn flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
-          >
-            <Share2 className="h-4 w-4" />
-            <span>{lang === 'tr' ? 'Kafilenle Paylaş' : 'Share With Group'}</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(composedPlanText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] py-2.5 text-xs font-extrabold text-white no-underline shadow-sm"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>{lang === 'tr' ? 'WhatsApp ile Paylaş' : 'Share on WhatsApp'}</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleShareCommunityPlan}
+              className="refik-gold-btn flex items-center justify-center gap-1.5 py-2.5 text-xs"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>{lang === 'tr' ? 'Diğer Uygulamalar' : 'More Apps'}</span>
+            </button>
+          </div>
         </section>
       )}
 

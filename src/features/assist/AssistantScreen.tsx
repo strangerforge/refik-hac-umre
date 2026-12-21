@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Send, Bot } from 'lucide-react';
+import { Send, Bot, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { answerOfflineQuestion, type AssistantAnswer } from '../../services/offlineAssistant';
+import { askAiAssistant, resolveAiProvider } from '../../services/aiProvider';
 
 const QUICK_PROMPTS = [
   'Tavafta abdest bozulursa ne yapmalıyım?',
@@ -23,47 +24,30 @@ export function AssistantScreen() {
     if (!clean) return;
     setInput('');
 
-    // Always try user's optional BYOK online AI if online & configured; otherwise instant offline Diyanet Q&A
-    if (navigator.onLine !== false && settings.byokApiKey) {
+    // Try user's optional free Gemini or BYOK online AI when online & configured; otherwise instant offline Diyanet Q&A
+    if (navigator.onLine !== false && resolveAiProvider(settings)) {
       setLoading(true);
-      try {
-        const endpoint =
-          settings.byokEndpoint || 'https://api.openai.com/v1/chat/completions';
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${settings.byokApiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: [
-              {
-                role: 'system',
-                content: `Answer concisely in ${lang === 'tr' ? 'Turkish' : 'English'} following Diyanet Hajj & Umrah fiqh for ${settings.madhhab} madhhab.`,
-              },
-              { role: 'user', content: clean },
-            ],
-          }),
-        });
-        const json = await res.json();
-        const content = json.choices?.[0]?.message?.content;
-        if (content) {
-          setMessages((prev) => [
-            { q: clean, a: { title: clean, answer: content, source: 'BYOK Yapay Zekâ (Genel Rehberlik)', isOffline: false } },
-            ...prev,
-          ]);
-          setLoading(false);
-          return;
-        }
-      } catch {
-        // Fall back seamlessly to offline engine
-      }
+      const res = await askAiAssistant(clean, settings, settings.madhhab, lang, undefined, {
+        gender: settings.gender,
+        femaleSpecialMode: settings.femaleSpecialMode,
+      });
       setLoading(false);
+      if (res.ok && res.text) {
+        const srcLabel =
+          res.provider === 'gemini'
+            ? 'Google Gemini (Genel Rehberlik)'
+            : 'BYOK Yapay Zekâ (Genel Rehberlik)';
+        setMessages((prev) => [
+          ...prev,
+          { q: clean, a: { title: clean, answer: res.text!, source: srcLabel, isOffline: false } },
+        ]);
+        return;
+      }
+      // Fall back seamlessly to offline engine on timeout / HTTP error / offline
     }
 
     const offlineAns = answerOfflineQuestion(clean, settings.madhhab, lang);
-    setMessages((prev) => [{ q: clean, a: offlineAns }, ...prev]);
+    setMessages((prev) => [...prev, { q: clean, a: offlineAns }]);
   };
 
   return (
@@ -118,20 +102,44 @@ export function AssistantScreen() {
         </button>
       </form>
 
+      {/* Natural chronological chat-bubble flow */}
       <div className="space-y-3">
         {messages.map((m, idx) => (
-          <div key={idx} className="refik-card space-y-2 p-4">
-            <p className="text-xs font-bold text-[var(--accent-gold)]">Soru: {m.q}</p>
-            <p className="text-xs font-bold">{m.a.title}</p>
-            <p className="text-xs leading-relaxed">{m.a.answer}</p>
-            <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
-              <span>{t('source')}: {m.a.source}</span>
-              <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 font-bold">
-                {m.a.isOffline ? t('offlineBadge') : 'Online AI'}
-              </span>
+          <div key={idx} className="space-y-2">
+            {/* User bubble (right) */}
+            <div className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[var(--bg-navy)] px-3.5 py-2.5 text-xs font-semibold text-[#F7F3EA] shadow-sm">
+                {m.q}
+              </div>
+            </div>
+            {/* Assistant bubble (left) */}
+            <div className="flex justify-start">
+              <div className="refik-card max-w-[92%] space-y-1.5 rounded-2xl rounded-tl-sm p-3.5">
+                <p className="text-xs font-bold text-[var(--accent-gold-text)]">{m.a.title}</p>
+                <p className="text-xs leading-relaxed whitespace-pre-line">{m.a.answer}</p>
+                <div className="flex items-center justify-between gap-2 pt-1 text-[10px] text-[var(--text-secondary)]">
+                  <span>{t('source')}: {m.a.source}</span>
+                  <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 font-bold">
+                    {m.a.isOffline ? t('offlineBadge') : 'Online AI'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Diyanet / Scholar Fiqh Caution Disclaimer */}
+      <div
+        role="note"
+        className="flex items-start gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]"
+      >
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold-text)]" />
+        <span>
+          {lang === 'tr'
+            ? 'Bu asistan genel bilgilendirme amaçlıdır. Kesin fıkhî hüküm veya özel durumlar için Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu’na (Alo 190) ya da kafile din görevlinize danışınız.'
+            : 'For general guidance only. For definitive religious rulings, please consult Diyanet or a qualified Islamic scholar.'}
+        </span>
       </div>
     </div>
   );

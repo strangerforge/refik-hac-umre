@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Play,
-  Pause,
   RotateCcw,
   Undo2,
   Droplets,
@@ -10,6 +9,7 @@ import {
   Sparkles,
   CheckCircle2,
   Edit3,
+  BatteryCharging,
 } from 'lucide-react';
 import { Geolocation } from '@capacitor/geolocation';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -24,10 +24,12 @@ import {
   processGpsPoint,
   toggleWuduPause,
   undoLap,
+  haversineMeters,
   KAABA_CENTER,
   type CounterMode,
   type TawafEngineState,
 } from '../../services/tawafEngine';
+import { formatDistance } from '../../data/mapData';
 import { KaabaView2D3D } from './KaabaView2D3D';
 import { TawafTasbih } from './TawafTasbih';
 import { CompletionModal } from './CompletionModal';
@@ -114,6 +116,10 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
     nextMode?: CounterMode;
   } | null>(null);
   const [showTestTools, setShowTestTools] = useState(false);
+  const [showTips, setShowTips] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [specialStateAcknowledged, setSpecialStateAcknowledged] = useState(false);
+  const [pendingSpecialAction, setPendingSpecialAction] = useState<(() => void) | null>(null);
   const watchIdRef = useRef<string | null>(null);
   const demoStepRef = useRef(0);
   const completionHandledRef = useRef(false);
@@ -121,6 +127,31 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
 
   const currentShavtIndex = Math.min(6, engine.completedLaps);
   const activeDua = DEFAULT_SHAVT_DUAS[currentShavtIndex];
+  const distanceToKaabaMeters =
+    mode !== 'say' && engine.lastValidPoint
+      ? Math.round(
+          haversineMeters(
+            engine.lastValidPoint.lat,
+            engine.lastValidPoint.lng,
+            KAABA_CENTER.lat,
+            KAABA_CENTER.lng
+          )
+        )
+      : null;
+  const isNearKaaba = distanceToKaabaMeters !== null && distanceToKaabaMeters <= 250;
+
+  const guardSpecialState = (action: () => void) => {
+    if (
+      settings.gender === 'female' &&
+      settings.femaleSpecialMode &&
+      mode !== 'say' &&
+      !specialStateAcknowledged
+    ) {
+      setPendingSpecialAction(() => action);
+      return;
+    }
+    action();
+  };
 
   // Keep screen awake + foreground indoor accelerometer step counter ONLY while on active counter screen
   useEffect(() => {
@@ -145,6 +176,19 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
       }
     };
   }, []);
+
+  // Live running stopwatch (MM:SS) — auto-pauses on Wudu Pause or completion (7/7)
+  useEffect(() => {
+    if (engine.isPaused || engine.completedLaps >= engine.targetLaps) return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [engine.isPaused, engine.completedLaps, engine.targetLaps]);
+
+  const formattedStopwatch = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(
+    elapsedSeconds % 60
+  ).padStart(2, '0')}`;
 
   // Trigger completion modal & save history ONCE when reaching 7/7 (no re-open loop on close)
   useEffect(() => {
@@ -193,6 +237,7 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
     demoStepRef.current = 0;
     setMode(nextMode);
     setEngine(createTawafState(nextMode));
+    setElapsedSeconds(0);
     setCompletedSession(null);
     setShowRuknToast(false);
     setPendingConfirm(null);
@@ -215,6 +260,7 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
     completionHandledRef.current = false;
     demoStepRef.current = 0;
     setEngine(createTawafState(mode));
+    setElapsedSeconds(0);
     setCompletedSession(null);
     setPendingConfirm(null);
   };
@@ -321,6 +367,65 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
         </button>
       )}
 
+      {/* Special State Mode Gentle Fiqh Notice */}
+      {settings.gender === 'female' && settings.femaleSpecialMode && mode !== 'say' && (
+        <div
+          role="note"
+          className="refik-card border-[var(--badge-farz)] bg-[var(--badge-farz)]/10 p-3 text-xs leading-relaxed"
+        >
+          <p className="font-bold text-[var(--badge-farz)]">
+            {lang === 'tr' ? 'Özel Hâl Modu Açık' : 'Special State Mode Active'}
+          </p>
+          <p className="mt-0.5">
+            {lang === 'tr'
+              ? 'Diyanet esaslı fıkha göre özel hâlde Kâbe tavafı temizleninceye kadar bekletilir; dua, zikir ve telbiye ise serbesttir.'
+              : 'According to fiqh, Tawaf of the Kaaba awaits purity; duas, dhikr, and Talbiyah remain permitted.'}
+          </p>
+        </div>
+      )}
+
+      {/* Special State Mode Confirmation Modal Before Starting Tawaf */}
+      {pendingSpecialAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="refik-card refik-fade-slide space-y-2.5 border-2 border-[var(--badge-farz)] p-4 text-xs"
+        >
+          <p className="text-sm font-bold text-[var(--badge-farz)]">
+            {lang === 'tr' ? 'Tavaf Öncesi Hatırlatma' : 'Reminder Before Tawaf'}
+          </p>
+          <p className="leading-relaxed">
+            {lang === 'tr'
+              ? 'Özel Hâl Modunuz açık görünüyor. Kâbe tavafı için temizlik şarttır; isterseniz dualar bölümüne geçebilir veya deneme/başkası için sayıma devam edebilirsiniz.'
+              : 'Your Special State Mode is enabled. Purity is required for actual Tawaf; you may switch to Duas or continue for practice/helping someone else.'}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPendingSpecialAction(null);
+                navigate('duas');
+              }}
+              className="refik-navy-btn flex-1 py-2 font-bold"
+            >
+              {lang === 'tr' ? 'Dualara Git' : 'Go to Duas'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const fn = pendingSpecialAction;
+                setSpecialStateAcknowledged(true);
+                setPendingSpecialAction(null);
+                fn();
+              }}
+              className="refik-gold-btn flex-1 py-2 font-bold"
+            >
+              {lang === 'tr' ? 'Devam Et' : 'Continue'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Mode Tabs: Umre Tavaf | Nafile Tavaf | Sa'y */}
       <div className="grid grid-cols-3 gap-1.5">
         {[
@@ -375,6 +480,7 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
                       completionHandledRef.current = false;
                       demoStepRef.current = 0;
                       setEngine(createTawafState(mode));
+                      setElapsedSeconds(0);
                       setCompletedSession(null);
                       setPendingConfirm(null);
                     })()
@@ -400,9 +506,17 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
           >
             <div className="flex items-center justify-between text-xs opacity-80">
               <span>{lang === 'tr' ? 'ŞU AN' : 'CURRENT'}</span>
-              <span className="text-[var(--accent-gold)]">
-                {lang === 'tr' ? 'Ekran açık' : 'Keep-awake ON'}
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="tawaf-stopwatch"
+                  className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--accent-gold)] tabular-nums"
+                >
+                  ⏱ {formattedStopwatch}
+                </span>
+                <span className="text-[var(--accent-gold)]">
+                  {lang === 'tr' ? 'Ekran açık' : 'Keep-awake ON'}
+                </span>
+              </div>
             </div>
 
             <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -431,6 +545,32 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
                 : `Done: ${engine.completedLaps}/7 · Lap ${engine.lapProgressPct}% · ${engine.stepsCount} steps`}
             </p>
 
+            {/* Live Distance-to-Kaaba Badge */}
+            {distanceToKaabaMeters !== null && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px]">
+                <span className="font-semibold text-white/90 tabular-nums">
+                  {lang === 'tr'
+                    ? `Kâbe’ye ~${formatDistance(distanceToKaabaMeters, lang)}`
+                    : `~${formatDistance(distanceToKaabaMeters, lang)} from Kaaba`}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    isNearKaaba
+                      ? 'bg-[var(--success)] text-white'
+                      : 'bg-[var(--accent-gold)]/25 text-[var(--accent-gold)]'
+                  }`}
+                >
+                  {isNearKaaba
+                    ? lang === 'tr'
+                      ? 'Alanda'
+                      : 'In Mataf'
+                    : lang === 'tr'
+                    ? 'Uzakta'
+                    : 'Away'}
+                </span>
+              </div>
+            )}
+
             {/* 7-segment progress bar */}
             <div className="mt-2.5 grid grid-cols-7 gap-1">
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -447,7 +587,7 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
             <div className="mt-3 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={toggleGps}
+                onClick={() => guardSpecialState(() => void toggleGps())}
                 className={`flex flex-1 items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold ${
                   gpsActive ? 'bg-[var(--success)] text-white' : 'refik-gold-btn'
                 }`}
@@ -499,7 +639,9 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setEngine((prev) => incrementManualLap(prev))}
+              onClick={() =>
+                guardSpecialState(() => setEngine((prev) => incrementManualLap(prev)))
+              }
               className="refik-gold-btn col-span-2 py-3 text-sm shadow"
             >
               {mode === 'say'
@@ -531,15 +673,25 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
             </button>
           </div>
 
-          {/* Subtle Reset & Collapsible Home Test Row */}
+          {/* Subtle Reset, Tips & Collapsible Home Test Row */}
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <button
-              type="button"
-              onClick={() => setShowTestTools((v) => !v)}
-              className="underline opacity-75"
-            >
-              {lang === 'tr' ? 'Evde deneme' : 'Home practice'}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowTestTools((v) => !v)}
+                className="underline opacity-75"
+              >
+                {lang === 'tr' ? 'Evde deneme' : 'Home practice'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTips((v) => !v)}
+                className="inline-flex items-center gap-1 underline opacity-75"
+              >
+                <BatteryCharging className="h-3.5 w-3.5" />
+                <span>{lang === 'tr' ? 'Pil/Ses' : 'Tips'}</span>
+              </button>
+            </div>
             <button
               type="button"
               onClick={requestReset}
@@ -549,6 +701,21 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
               <span>{t('reset')}</span>
             </button>
           </div>
+
+          {showTips && (
+            <div className="refik-card refik-fade-slide space-y-1 p-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+              <p>
+                {lang === 'tr'
+                  ? '• Tavafta ekran kapanıyorsa: Telefon Ayarları → Uygulamalar → Refik → Pil → "Kısıtlama yok" seçin.'
+                  : '• If screen sleeps during Tawaf: Settings → Apps → Refik → Battery → "Unrestricted".'}
+              </p>
+              <p>
+                {lang === 'tr'
+                  ? '• Arapça ses çıkmıyorsa: Ayarlar → Metin Okuma → Google Ses Hizmetleri → Arapça ses verilerini yükleyin.'
+                  : '• If Arabic voice is silent: Settings → Text-to-Speech → Google Speech Services → download Arabic voice.'}
+              </p>
+            </div>
+          )}
 
           {showTestTools && (
             <button
@@ -564,7 +731,9 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
         {/* Vertical 7-Bead Tavaf Tasbih */}
         <TawafTasbih
           completedLaps={engine.completedLaps}
-          onPullBead={() => setEngine((prev) => incrementManualLap(prev))}
+          onPullBead={() =>
+            guardSpecialState(() => setEngine((prev) => incrementManualLap(prev)))
+          }
           lang={lang}
         />
       </div>
@@ -607,6 +776,8 @@ export function TawafCounterScreen({ initialMode = 'umrah_tawaf' }: { initialMod
           lapProgressPct={engine.lapProgressPct}
           sayDirection={engine.sayDirection}
           lang={lang}
+          currentLap={Math.min(engine.targetLaps, engine.completedLaps + 1)}
+          targetLaps={engine.targetLaps}
         />
       )}
 

@@ -15,6 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { filterStepsByPreferences, WORSHIP_FLOWS, type FlowId } from '../../data/guides';
+import { getSpecialStateGuideBanner } from '../../data/specialStateNotes';
 import { RulingBadge } from '../../components/RulingBadge';
 import type { Madhhab } from '../../types/app';
 
@@ -119,6 +120,19 @@ export function GuidesScreen() {
           </label>
         </div>
       </section>
+
+      {/* Cross-screen Special State Mode Diyanet/Madhhab Banner */}
+      {settings.gender === 'female' && settings.femaleSpecialMode && (
+        <section
+          role="note"
+          className="refik-card border-[var(--badge-farz)] bg-[var(--badge-farz)]/10 p-3 text-xs leading-relaxed"
+        >
+          <p className="font-bold text-[var(--badge-farz)]">
+            {lang === 'tr' ? 'Kadınlara Özel Hâl Rehberliği' : 'Women’s Special State Guidance'}
+          </p>
+          <p className="mt-1">{getSpecialStateGuideBanner(settings.madhhab, lang)}</p>
+        </section>
+      )}
 
       {/* 5 Worship Flow Selector (no noisy scrollbar) */}
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">

@@ -38,6 +38,7 @@ export interface TripInfo {
 export interface EmergencyIdInfo {
   fullName: string;
   hotelName: string;
+  hotelAddress?: string;
   bloodType: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
@@ -69,6 +70,9 @@ export interface AppSettings {
   selectedCityId: string;
   byokApiKey: string;
   byokEndpoint: string;
+  aiProvider?: 'auto' | 'gemini' | 'openai';
+  geminiApiKey?: string;
+  nickname?: string;
   manualSarRate: number;
 }
 

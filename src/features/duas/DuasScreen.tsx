@@ -19,10 +19,12 @@ const CATS: Array<{ id: 'all' | 'fav' | DuaCategory; tr: string; en: string }> =
 ];
 
 export function DuasScreen({ initialQuery = '' }: { initialQuery?: string }) {
-  const { navigate, isFavorite, toggleFavorite } = useApp();
+  const { settings, navigate, isFavorite, toggleFavorite } = useApp();
   const { lang, t } = useTranslation();
   const [topTab, setTopTab] = useState<'umre' | 'hac'>('umre');
-  const [cat, setCat] = useState<'all' | 'fav' | DuaCategory>('all');
+  const [cat, setCat] = useState<'all' | 'fav' | DuaCategory>(
+    settings.gender === 'female' && settings.femaleSpecialMode ? 'esma_zikir' : 'all'
+  );
   const [query, setQuery] = useState(initialQuery);
   const [visibleCount, setVisibleCount] = useState(30);
 
@@ -72,6 +74,23 @@ export function DuasScreen({ initialQuery = '' }: { initialQuery?: string }) {
           <span className="text-[11px] font-bold">Zikirmatik</span>
         </button>
       </div>
+
+      {/* Special State Mode Quick Dhikr Priority Banner */}
+      {settings.gender === 'female' && settings.femaleSpecialMode && (
+        <section
+          role="note"
+          className="refik-card border-[var(--badge-farz)] bg-[var(--badge-farz)]/10 p-3 text-xs leading-relaxed"
+        >
+          <p className="font-bold text-[var(--badge-farz)]">
+            {lang === 'tr' ? 'Özel Hâl Modu · Dua & Zikir Öncelikli' : 'Special State · Duas & Dhikr Highlighted'}
+          </p>
+          <p className="mt-0.5">
+            {lang === 'tr'
+              ? 'Bu dönemde tüm dualar, istiğfar, salavat ve Esmâ zikirleri tamamen serbesttir. Tüm kategorileri özgürce seçebilirsiniz.'
+              : 'All duas, istighfar, salawat, and Asma dhikr are completely permitted during this state.'}
+          </p>
+        </section>
+      )}
 
       {/* Top One-Tap "Umre | Hac" Segmented Switch */}
       <div className="grid grid-cols-2 rounded-2xl bg-[var(--bg-elevated)] p-1 text-xs font-bold">

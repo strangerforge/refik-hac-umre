@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   emergencyId: {
     fullName: '',
     hotelName: '',
+    hotelAddress: '',
     bloodType: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
@@ -58,6 +59,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   selectedCityId: 'mekke',
   byokApiKey: '',
   byokEndpoint: '',
+  aiProvider: 'auto',
+  geminiApiKey: '',
+  nickname: '',
   manualSarRate: 0,
 };
 
@@ -78,6 +82,7 @@ interface AppContextValue {
   isFavorite: (id: string) => boolean;
   completedSteps: Record<string, boolean>;
   toggleStepComplete: (stepKey: string) => void;
+  clearStepsByPrefix: (prefix: string) => void;
   lastProgress: LastProgress | null;
   setLastProgress: (p: LastProgress) => void;
   isInIhram: boolean;
@@ -200,6 +205,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const clearStepsByPrefix = useCallback((prefix: string) => {
+    setCompletedSteps((prev) => {
+      const next: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith(prefix)) next[k] = v;
+      }
+      storage.set('completed_steps', next);
+      return next;
+    });
+  }, []);
+
   const setLastProgress = useCallback((p: LastProgress) => {
     setLastProgressState(p);
     storage.set('last_progress', p);
@@ -258,6 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isFavorite,
         completedSteps,
         toggleStepComplete,
+        clearStepsByPrefix,
         lastProgress,
         setLastProgress,
         isInIhram,

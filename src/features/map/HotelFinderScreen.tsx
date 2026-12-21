@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { Navigation, MapPin, Check } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Navigation, MapPin, Check, CheckCircle2, Bookmark } from 'lucide-react';
 import { Geolocation } from '@capacitor/geolocation';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
-import { calculateDistanceAndBearing } from '../../data/mapData';
+import { calculateDistanceAndBearing, HOTEL_DISTRICT_PRESETS } from '../../data/mapData';
+import { storage } from '../../services/storage';
+import type { SavedSpot } from '../../types/app';
 
 export function HotelFinderScreen() {
   const { settings, updateSettings } = useApp();
@@ -13,6 +15,13 @@ export function HotelFinderScreen() {
   const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
   const [heading, setHeading] = useState(0);
   const [status, setStatus] = useState('');
+  const savedSpotsWithGps = useMemo(
+    () =>
+      storage
+        .get<SavedSpot[]>('saved_spots', [])
+        .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number'),
+    []
+  );
 
   useEffect(() => {
     const handler = (e: DeviceOrientationEvent) => {
@@ -71,6 +80,7 @@ export function HotelFinderScreen() {
     settings.hotelPin && myPos
       ? calculateDistanceAndBearing(myPos, { lat: settings.hotelPin.lat, lng: settings.hotelPin.lng })
       : null;
+  const hasArrived = navInfo !== null && navInfo.meters <= 25;
 
   const arrowDeg = navInfo ? (navInfo.bearingDeg - heading + 360) % 360 : 0;
 
@@ -105,6 +115,19 @@ export function HotelFinderScreen() {
                 ? 'Yön için konumunuzu güncelleyin'
                 : 'Tap Update Location for distance'}
             </p>
+            {hasArrived && (
+              <div
+                role="status"
+                className="mt-2 flex items-center gap-1.5 rounded-xl bg-[var(--success)] px-3.5 py-2 text-xs font-bold text-white"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  {lang === 'tr'
+                    ? 'Varış noktasına ulaştınız! (≤ 25 m)'
+                    : 'You have reached your destination! (≤ 25 m)'}
+                </span>
+              </div>
+            )}
             <button
               type="button"
               onClick={locateNow}
@@ -144,6 +167,43 @@ export function HotelFinderScreen() {
             Medine
           </button>
         </div>
+
+        {/* Ready-made district quick presets */}
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-bold text-[var(--text-secondary)]">
+            {lang === 'tr' ? 'Hazır Otel Bölgesi Şablonları' : 'Quick Hotel District Presets'}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {HOTEL_DISTRICT_PRESETS.filter((p) => p.city === city).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  const label = lang === 'tr' ? preset.labelTr : preset.labelEn;
+                  setHotelLabel(label);
+                  updateSettings({
+                    hotelPin: {
+                      label,
+                      city: preset.city,
+                      lat: preset.lat,
+                      lng: preset.lng,
+                      savedAt: new Date().toISOString(),
+                    },
+                  });
+                  setStatus(
+                    lang === 'tr'
+                      ? `${preset.labelTr} bölgesi kaydedildi. Otelin kapısındayken GPS ile hassas konumu güncelleyebilirsiniz.`
+                      : `${preset.labelEn} preset saved. Update with GPS when outside your hotel.`
+                  );
+                }}
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold hover:border-[var(--accent-gold)]"
+              >
+                {lang === 'tr' ? preset.labelTr : preset.labelEn}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={saveHotelHere}
@@ -154,6 +214,59 @@ export function HotelFinderScreen() {
         </button>
         {status && <p className="text-xs text-[var(--accent-gold)]">{status}</p>}
       </section>
+
+      {/* Saved Spots (Gate / Meeting / Locker) as Return Targets */}
+      {savedSpotsWithGps.length > 0 && (
+        <section className="refik-card space-y-2.5 p-4">
+          <div className="flex items-center gap-1.5 text-sm font-bold">
+            <Bookmark className="h-4 w-4 text-[var(--accent-gold)]" />
+            <h3>
+              {lang === 'tr'
+                ? 'Kayıtlı Noktalarım (Dönüş Hedefi)'
+                : 'Saved Spots (Return Targets)'}
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {savedSpotsWithGps.map((spot) => (
+              <div
+                key={spot.id}
+                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-elevated)] p-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-bold">{spot.title}</p>
+                  {spot.note && (
+                    <p className="truncate text-[11px] text-[var(--text-secondary)]">{spot.note}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (spot.lat === null || spot.lng === null) return;
+                    setHotelLabel(spot.title);
+                    updateSettings({
+                      hotelPin: {
+                        label: spot.title,
+                        city,
+                        lat: spot.lat,
+                        lng: spot.lng,
+                        savedAt: new Date().toISOString(),
+                      },
+                    });
+                    setStatus(
+                      lang === 'tr'
+                        ? `"${spot.title}" dönüş hedefi olarak seçildi.`
+                        : `"${spot.title}" set as return target.`
+                    );
+                  }}
+                  className="refik-gold-btn shrink-0 px-2.5 py-1.5 text-[11px]"
+                >
+                  {lang === 'tr' ? 'Dönüş Hedefi Yap' : 'Set Target'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

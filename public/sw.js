@@ -1,8 +1,9 @@
-const CACHE_NAME = 'refik-pwa-v1.5.2-c';
+const CACHE_NAME = 'refik-pwa-v1.6.0';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/data/quran/index.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

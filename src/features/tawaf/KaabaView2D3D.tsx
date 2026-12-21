@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import type { CounterMode } from '../../services/tawafEngine';
 
 export function KaabaView2D3D({
@@ -6,15 +7,68 @@ export function KaabaView2D3D({
   lapProgressPct,
   sayDirection,
   lang,
+  currentLap = 1,
+  targetLaps = 7,
 }: {
   mode: CounterMode;
   lapProgressPct: number;
   sayDirection: 'safa_to_marwa' | 'marwa_to_safa';
   lang: 'tr' | 'en';
+  currentLap?: number;
+  targetLaps?: number;
 }) {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
-  const [cameraAngle, setCameraAngle] = useState<'top' | 'side'>('top');
-  const [yaw, setYaw] = useState(0);
+  const [cameraAngle, setCameraAngle] = useState<'top' | 'side'>('side');
+  const [yaw, setYaw] = useState(-28);
+  const [pitch, setPitch] = useState(-18);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const clientX = typeof e.clientX === 'number' && Number.isFinite(e.clientX) ? e.clientX : 0;
+    const clientY = typeof e.clientY === 'number' && Number.isFinite(e.clientY) ? e.clientY : 0;
+    dragRef.current = { x: clientX, y: clientY, yaw, pitch };
+    setIsDragging(true);
+    if (typeof e.currentTarget.setPointerCapture === 'function') {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore unsupported capture in synthetic test environments
+      }
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    const clientX = typeof e.clientX === 'number' && Number.isFinite(e.clientX) ? e.clientX : dragRef.current.x;
+    const clientY = typeof e.clientY === 'number' && Number.isFinite(e.clientY) ? e.clientY : dragRef.current.y;
+    const dx = clientX - dragRef.current.x;
+    const dy = clientY - dragRef.current.y;
+    const nextYaw = ((dragRef.current.yaw + dx * 0.8 + 180) % 360 + 360) % 360 - 180;
+    const nextPitch = Math.max(-72, Math.min(-6, dragRef.current.pitch - dy * 0.5));
+    setYaw(Math.round(nextYaw));
+    setPitch(Math.round(nextPitch));
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current = null;
+    setIsDragging(false);
+  };
+
+  const resetCamera = () => {
+    setCameraAngle('side');
+    setYaw(-28);
+    setPitch(-18);
+  };
+
+  const setPresetAngle = (preset: 'top' | 'side') => {
+    setCameraAngle(preset);
+    if (preset === 'top') {
+      setPitch(-64);
+    } else {
+      setPitch(-18);
+    }
+  };
 
   // Mataf orbit geometry (centered at 140, 100 with generous label margins)
   const cx = 140;
@@ -127,10 +181,10 @@ export function KaabaView2D3D({
         </span>
 
         {viewMode === '3d' && (
-          <div className="flex gap-1 text-xs font-semibold">
+          <div className="flex items-center gap-1 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => setCameraAngle('top')}
+              onClick={() => setPresetAngle('top')}
               className={`rounded-lg px-2 py-1 ${
                 cameraAngle === 'top' ? 'bg-[var(--accent-gold)] text-[#0F1D3A]' : 'bg-[var(--bg-elevated)]'
               }`}
@@ -139,12 +193,20 @@ export function KaabaView2D3D({
             </button>
             <button
               type="button"
-              onClick={() => setCameraAngle('side')}
+              onClick={() => setPresetAngle('side')}
               className={`rounded-lg px-2 py-1 ${
                 cameraAngle === 'side' ? 'bg-[var(--accent-gold)] text-[#0F1D3A]' : 'bg-[var(--bg-elevated)]'
               }`}
             >
               {lang === 'tr' ? 'Yandan' : 'Side'}
+            </button>
+            <button
+              type="button"
+              onClick={resetCamera}
+              aria-label={lang === 'tr' ? '3B açıyı sıfırla' : 'Reset 3D angle'}
+              className="rounded-lg bg-[var(--bg-elevated)] p-1.5"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
@@ -230,53 +292,138 @@ export function KaabaView2D3D({
           />
         </svg>
       ) : (
-        <div className="flex flex-col items-center py-2">
+        <div className="flex flex-col items-center py-1">
           <div
-            className="relative flex h-40 w-full items-center justify-center rounded-2xl bg-gradient-to-b from-[#0F1D3A] to-[#1A2E57]"
-            style={{ perspective: '460px' }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            role="region"
+            aria-label={lang === 'tr' ? '3B etkileşimli Kâbe' : '3D interactive Kaaba'}
+            className="relative flex h-48 w-full select-none items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#0F1D3A] via-[#13264B] to-[#0B152A]"
+            style={{
+              perspective: '680px',
+              touchAction: 'none',
+              cursor: isDragging ? 'grabbing' : 'grab',
+            }}
           >
+            {/* 3D scene wrapper rotating freely with drag or slider */}
             <div
-              className="relative flex h-28 w-28 items-center justify-center rounded-full border-2 border-dashed border-[var(--accent-gold)]/70 transition-transform duration-300"
+              className="relative flex h-24 w-24 items-center justify-center"
               style={{
-                transform:
-                  cameraAngle === 'top'
-                    ? `rotateX(52deg) rotateZ(${yaw}deg)`
-                    : `rotateX(68deg) rotateZ(${yaw + 35}deg)`,
+                transformStyle: 'preserve-3d',
+                transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
+                transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <div className="relative h-12 w-12 rounded-sm border-2 border-[#D4A238] bg-[#0B0F17] shadow-xl">
-                <div className="mt-2.5 h-1.5 w-full bg-[#D4A238]" />
-                <span className="absolute -right-1.5 -bottom-1.5 h-3 w-3 rounded-full border border-white bg-[#1E6B52]" />
-              </div>
-              {/* Orbit position dot */}
-              <span
-                className="absolute h-3.5 w-3.5 rounded-full border-2 border-[#0F1D3A] bg-[#E5B44B] shadow"
+              {/* Mataf orbit ring lying on the ground plane */}
+              <div
+                className="pointer-events-none absolute h-40 w-40 rounded-full border-2 border-dashed border-[#E5B44B]/60"
                 style={{
-                  left: `${50 + 48 * Math.cos(rad)}%`,
-                  top: `${50 - 48 * Math.sin(rad)}%`,
-                  transform: 'translate(-50%, -50%)',
+                  transform: 'translateY(42px) rotateX(90deg)',
+                  transformStyle: 'preserve-3d',
                 }}
-              />
+              >
+                <span
+                  className="absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-[#10B981] shadow"
+                  style={{
+                    left: `${50 + 50 * Math.cos(rad)}%`,
+                    top: `${50 - 50 * Math.sin(rad)}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                />
+              </div>
+
+              {/* 6-faced true CSS 3D Kaaba cube (84px x 84px x 84px) */}
+              <div
+                className="relative"
+                style={{
+                  width: '84px',
+                  height: '84px',
+                  transformStyle: 'preserve-3d',
+                }}
+              >
+                {/* Front Face (with Golden Kaaba Door + Kiswah Band + Hajar al-Aswad corner) */}
+                <div
+                  className="absolute inset-0 border border-[#D4A238]/60 bg-gradient-to-b from-[#161920] via-[#0A0D12] to-[#05070A]"
+                  style={{ transform: 'translateZ(42px)' }}
+                >
+                  <div className="mt-4 h-3 w-full border-y border-[#F2CF73]/80 bg-gradient-to-r from-[#A6781E] via-[#F2CF73] to-[#A6781E]" />
+                  {/* Golden Door (Bab al-Kaaba) */}
+                  <div
+                    className="mx-auto mt-3 h-9 w-5 rounded-t-md border border-[#F2CF73] bg-gradient-to-b from-[#E8BF5A] to-[#8C6114] shadow-inner"
+                    aria-hidden="true"
+                  />
+                  {/* Hajar al-Aswad corner indicator */}
+                  <span className="absolute right-0.5 bottom-1 h-2.5 w-2.5 rounded-full border border-white/80 bg-[#10B981]" />
+                </div>
+
+                {/* Back Face */}
+                <div
+                  className="absolute inset-0 border border-[#D4A238]/50 bg-gradient-to-b from-[#12151C] via-[#090B10] to-[#05070A]"
+                  style={{ transform: 'rotateY(180deg) translateZ(42px)' }}
+                >
+                  <div className="mt-4 h-3 w-full border-y border-[#F2CF73]/70 bg-gradient-to-r from-[#8C6114] via-[#D9AF49] to-[#8C6114]" />
+                </div>
+
+                {/* Right Face */}
+                <div
+                  className="absolute inset-0 border border-[#D4A238]/50 bg-gradient-to-b from-[#141820] via-[#0A0C12] to-[#05070A]"
+                  style={{ transform: 'rotateY(90deg) translateZ(42px)' }}
+                >
+                  <div className="mt-4 h-3 w-full border-y border-[#F2CF73]/75 bg-gradient-to-r from-[#A6781E] via-[#E8BF5A] to-[#A6781E]" />
+                </div>
+
+                {/* Left Face */}
+                <div
+                  className="absolute inset-0 border border-[#D4A238]/50 bg-gradient-to-b from-[#11141B] via-[#080A0F] to-[#040609]"
+                  style={{ transform: 'rotateY(-90deg) translateZ(42px)' }}
+                >
+                  <div className="mt-4 h-3 w-full border-y border-[#F2CF73]/70 bg-gradient-to-r from-[#8C6114] via-[#D9AF49] to-[#8C6114]" />
+                </div>
+
+                {/* Top Face (Roof with live lap counter) */}
+                <div
+                  className="absolute inset-0 flex items-center justify-center border border-[#D4A238]/70 bg-[#1B1F27]"
+                  style={{ transform: 'rotateX(90deg) translateZ(42px)' }}
+                >
+                  <div className="flex h-16 w-16 items-center justify-center rounded-sm border border-[#D4A238]/50 bg-[#101319]">
+                    <span className="text-xs font-extrabold tracking-wide text-[#E5B44B] tabular-nums">
+                      {currentLap}/{targetLaps}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bottom Face (Base shadow) */}
+                <div
+                  className="absolute inset-0 bg-[#040608]/90 shadow-2xl"
+                  style={{ transform: 'rotateX(-90deg) translateZ(42px)' }}
+                />
+              </div>
             </div>
-            <div className="absolute right-3 bottom-2 flex items-center gap-2 text-[11px] text-[#F7F3EA]/80">
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#1E6B52]" />
-                Hacerülesved
-              </span>
+
+            <span className="pointer-events-none absolute left-2.5 bottom-2 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-[#F7F3EA]">
+              {lang === 'tr' ? 'Döndürmek için sürükleyin' : 'Drag to rotate'}
+            </span>
+            <div className="pointer-events-none absolute right-2.5 bottom-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] text-[#F7F3EA]/90">
+              <span className="inline-block h-2 w-2 rounded-full bg-[#10B981]" />
+              <span>Hacerülesved</span>
             </div>
           </div>
-          <input
-            type="range"
-            min={-180}
-            max={180}
-            value={yaw}
-            onChange={(e) => setYaw(Number(e.target.value))}
-            aria-label="3B Kâbe açısı"
-            className="mt-2.5 w-52 accent-[var(--accent-gold)]"
-          />
-          <p className="text-xs text-[var(--text-secondary)]">
-            {lang === 'tr' ? 'Kaydırarak 3B Kâbe açısını çevirin' : 'Drag slider to rotate 3D Kaaba'}
-          </p>
+
+          <div className="mt-2.5 flex w-full max-w-xs items-center gap-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+            <span>{lang === 'tr' ? 'Açı' : 'Angle'}</span>
+            <input
+              type="range"
+              min={-180}
+              max={180}
+              value={yaw}
+              onChange={(e) => setYaw(Number(e.target.value))}
+              aria-label="3B Kâbe açısı"
+              className="flex-1 accent-[var(--accent-gold)]"
+            />
+            <span className="w-10 text-right tabular-nums text-[var(--text-primary)]">{yaw}°</span>
+          </div>
         </div>
       )}
     </div>

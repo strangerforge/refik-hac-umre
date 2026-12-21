@@ -6,6 +6,20 @@ export interface ItineraryDay {
   titleEn: string;
   activitiesTr: string[];
   activitiesEn: string[];
+  isTransfer?: boolean;
+  transferNoteTr?: string;
+  transferNoteEn?: string;
+}
+
+export interface TripSummary {
+  totalDays: number;
+  startDateStr: string;
+  returnDateStr: string;
+  meccaRangeStr: string | null;
+  medinaRangeStr: string | null;
+  transferDateStr: string | null;
+  transferDirectionTr: string | null;
+  transferDirectionEn: string | null;
 }
 
 export interface SampleProgram {
@@ -45,6 +59,18 @@ export function generateItinerary(
 
   for (let i = 0; i < total; i++) {
     const city = order[i] ?? 'Mekke';
+    const prevCity = i > 0 ? order[i - 1] : null;
+    const isTransferDay = prevCity !== null && prevCity !== city;
+    const transferNoteTr = isTransferDay
+      ? city === 'Mekke'
+        ? 'Şehir Geçişi: Medine → Mekke (Zülhuleyfe’de ihram niyeti, Haramain hızlı tren / otobüs ~2,5–5 saat)'
+        : 'Şehir Geçişi: Mekke → Medine (Haramain hızlı tren ~2,5 saat veya otobüs ~5 saat)'
+      : undefined;
+    const transferNoteEn = isTransferDay
+      ? city === 'Mekke'
+        ? 'City Transfer: Medina → Mecca (Ihram at Abyar Ali, Haramain train / bus ~2.5–5h)'
+        : 'City Transfer: Mecca → Medina (Haramain high-speed train ~2.5h or bus ~5h)'
+      : undefined;
     const d = new Date(baseMs + i * 86_400_000);
     const dateStr = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 
@@ -54,9 +80,13 @@ export function generateItinerary(
         scheduledUmrahs += 1;
         days.push({
           dayNumber: i + 1, dateStr, city,
-          titleTr: 'Mekke’ye Varış ve 1. Umre', titleEn: 'Arrival in Mecca & 1st Umrah',
+          titleTr: isTransferDay ? 'Şehir Geçişi: Mekke’ye Varış ve 1. Umre' : 'Mekke’ye Varış ve 1. Umre',
+          titleEn: isTransferDay ? 'City Transfer: Arrival in Mecca & 1st Umrah' : 'Arrival in Mecca & 1st Umrah',
           activitiesTr: ['Otele yerleşme ve kısa dinlenme', 'Mescid-i Haram’da Umre Tavafı ve Sa’y', 'Tıraş ile ihramdan çıkış ve istirahat'],
           activitiesEn: ['Hotel check-in & rest', 'Perform Umrah Tawaf & Sa’y', 'Trim hair & rest'],
+          isTransfer: isTransferDay,
+          transferNoteTr,
+          transferNoteEn,
         });
       } else if (meccaCounter === 2) {
         days.push({
@@ -93,9 +123,13 @@ export function generateItinerary(
       if (medinaCounter === 1) {
         days.push({
           dayNumber: i + 1, dateStr, city,
-          titleTr: 'Medine’ye Varış ve Mescid-i Nebevî Selamlama', titleEn: 'Arrival in Medina & Salam',
+          titleTr: isTransferDay ? 'Şehir Geçişi: Medine’ye Varış ve Selamlama' : 'Medine’ye Varış ve Mescid-i Nebevî Selamlama',
+          titleEn: isTransferDay ? 'City Transfer: Arrival in Medina & Salam' : 'Arrival in Medina & Salam',
           activitiesTr: ['Otele yerleşme ve abdest/gusül', 'Rasûlullah’ı (s.a.s.) selamlama ve emanet selamları iletme', 'Nusuk Ravza randevusu takibi'],
           activitiesEn: ['Hotel check-in', 'Send Salam at Masjid al-Nabawi', 'Check Nusuk Rawdah permit'],
+          isTransfer: isTransferDay,
+          transferNoteTr,
+          transferNoteEn,
         });
       } else if (medinaCounter === 2) {
         days.push({
@@ -116,6 +150,65 @@ export function generateItinerary(
   }
 
   return days;
+}
+
+export function buildTripSummary(
+  startDateStr: string,
+  meccaDays: number,
+  medinaDays: number,
+  firstCity: 'mekke' | 'medine',
+  lang: 'tr' | 'en' = 'tr'
+): TripSummary {
+  const safeMecca = Math.max(0, meccaDays);
+  const safeMedina = Math.max(0, medinaDays);
+  const totalDays = Math.max(1, safeMecca + safeMedina);
+  const start = startDateStr ? new Date(startDateStr) : new Date();
+  const baseMs = Number.isNaN(start.getTime()) ? Date.now() : start.getTime();
+  const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
+  const fmt = (offsetDays: number) =>
+    new Date(baseMs + offsetDays * 86_400_000).toLocaleDateString(locale, {
+      day: 'numeric',
+      month: 'short',
+    });
+
+  let meccaRangeStr: string | null = null;
+  let medinaRangeStr: string | null = null;
+  let transferDateStr: string | null = null;
+  let transferDirectionTr: string | null = null;
+  let transferDirectionEn: string | null = null;
+
+  if (firstCity === 'mekke') {
+    if (safeMecca > 0) meccaRangeStr = `${fmt(0)} – ${fmt(safeMecca - 1)}`;
+    if (safeMedina > 0) {
+      medinaRangeStr = `${fmt(safeMecca)} – ${fmt(safeMecca + safeMedina - 1)}`;
+      if (safeMecca > 0) {
+        transferDateStr = fmt(safeMecca);
+        transferDirectionTr = 'Mekke → Medine';
+        transferDirectionEn = 'Mecca → Medina';
+      }
+    }
+  } else {
+    if (safeMedina > 0) medinaRangeStr = `${fmt(0)} – ${fmt(safeMedina - 1)}`;
+    if (safeMecca > 0) {
+      meccaRangeStr = `${fmt(safeMedina)} – ${fmt(safeMedina + safeMecca - 1)}`;
+      if (safeMedina > 0) {
+        transferDateStr = fmt(safeMedina);
+        transferDirectionTr = 'Medine → Mekke';
+        transferDirectionEn = 'Medina → Mecca';
+      }
+    }
+  }
+
+  return {
+    totalDays,
+    startDateStr: fmt(0),
+    returnDateStr: fmt(totalDays - 1),
+    meccaRangeStr,
+    medinaRangeStr,
+    transferDateStr,
+    transferDirectionTr,
+    transferDirectionEn,
+  };
 }
 
 export const SAMPLE_PROGRAMS: SampleProgram[] = [

@@ -47,6 +47,8 @@ export function HomeScreen({ nextPrayer }: { nextPrayer?: NextPrayerBrief }) {
     settings,
     navigate,
     lastProgress,
+    completedSteps,
+    clearStepsByPrefix,
     liveMetrics: metrics,
     metricsLoading: refreshing,
     refreshMetrics,
@@ -54,6 +56,20 @@ export function HomeScreen({ nextPrayer }: { nextPrayer?: NextPrayerBrief }) {
   const { lang, t } = useTranslation();
   const [query, setQuery] = useState('');
   const [dailyTab, setDailyTab] = useState<'dua' | 'quote'>('dua');
+  const [confirmUmrahReset, setConfirmUmrahReset] = useState(false);
+
+  const umrahStages = useMemo(
+    () => [
+      { id: 'prep', tr: 'Hazırlık', en: 'Prep', done: Boolean(completedSteps['umre-1']) },
+      { id: 'ihram', tr: 'İhram', en: 'Ihram', done: Boolean(completedSteps['umre-2']) },
+      { id: 'tawaf', tr: 'Tavaf', en: 'Tawaf', done: Boolean(completedSteps['umre-3'] || completedSteps['umre-4']) },
+      { id: 'namaz', tr: 'Namaz', en: 'Prayer', done: Boolean(completedSteps['umre-5']) },
+      { id: 'say', tr: 'Sa’y', en: 'Sa’y', done: Boolean(completedSteps['umre-6'] || completedSteps['umre-7']) },
+      { id: 'shave', tr: 'Tıraş', en: 'Trim', done: Boolean(completedSteps['umre-8']) },
+    ],
+    [completedSteps]
+  );
+  const completedUmrahStageCount = umrahStages.filter((s) => s.done).length;
 
   const dailyDua = useMemo(() => getDailyDua(), []);
   const dailyQuote = useMemo(() => getDailyAyahHadith(), []);
@@ -235,36 +251,109 @@ export function HomeScreen({ nextPrayer }: { nextPrayer?: NextPrayerBrief }) {
         )}
       </section>
 
-      {/* Continue Where You Left Off */}
-      <button
-        type="button"
-        onClick={() =>
-          lastProgress
-            ? navigate('guide_detail', {
-                flowId: lastProgress.flowId,
-                stepId: lastProgress.stepId,
-              })
-            : navigate('guides')
-        }
-        className="refik-card flex w-full items-center justify-between gap-3 p-3.5 text-left transition-transform active:scale-[0.99]"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-navy)] text-[var(--accent-gold)]">
-            <BookOpen className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[var(--accent-gold-text)]">{t('resumeTitle')}</p>
-            <p className="truncate text-sm font-bold">
-              {lastProgress
-                ? lastProgress.stepTitle
-                : lang === 'tr'
-                ? 'Umre Yolculuğuna Başla (6 Adım)'
-                : 'Start Umrah Journey (6 Steps)'}
-            </p>
+      {/* Continue Where You Left Off + 6-Stage Horizontal Umrah Progress */}
+      <section className="refik-card space-y-2.5 p-3.5">
+        <button
+          type="button"
+          onClick={() =>
+            lastProgress
+              ? navigate('guide_detail', {
+                  flowId: lastProgress.flowId,
+                  stepId: lastProgress.stepId,
+                })
+              : navigate('guides')
+          }
+          className="flex w-full items-center justify-between gap-3 text-left transition-transform active:scale-[0.99]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-navy)] text-[var(--accent-gold)]">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-bold text-[var(--accent-gold-text)]">{t('resumeTitle')}</p>
+                <span className="rounded-full bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-gold-text)]">
+                  {completedUmrahStageCount} / 6 {lang === 'tr' ? 'aşama' : 'stages'}
+                </span>
+              </div>
+              <p className="truncate text-sm font-bold">
+                {lastProgress
+                  ? lastProgress.stepTitle
+                  : lang === 'tr'
+                  ? 'Umre Yolculuğuna Başla (6 Aşama)'
+                  : 'Start Umrah Journey (6 Stages)'}
+              </p>
+            </div>
           </div>
+          <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-gold-text)]" />
+        </button>
+
+        {/* 6-Stage Horizontal Progress Bar */}
+        <div className="grid grid-cols-6 gap-1">
+          {umrahStages.map((st) => (
+            <div key={st.id} className="space-y-1 text-center">
+              <div
+                className={`h-2 rounded-full transition-colors ${
+                  st.done ? 'bg-[var(--accent-gold)]' : 'bg-[var(--bg-elevated)]'
+                }`}
+              />
+              <span
+                className={`block truncate text-[10px] font-semibold ${
+                  st.done ? 'text-[var(--accent-gold-text)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {st[lang]}
+              </span>
+            </div>
+          ))}
         </div>
-        <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-gold-text)]" />
-      </button>
+
+        {completedUmrahStageCount > 0 && (
+          <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-[11px]">
+            {!confirmUmrahReset ? (
+              <>
+                <span className="text-[var(--text-secondary)]">
+                  {lang === 'tr'
+                    ? `${completedUmrahStageCount} / 6 aşama tamamlandı`
+                    : `${completedUmrahStageCount} / 6 stages completed`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmUmrahReset(true)}
+                  className="font-bold text-[var(--text-secondary)] underline"
+                >
+                  {lang === 'tr' ? 'Baştan başla' : 'Start over'}
+                </button>
+              </>
+            ) : (
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="font-semibold text-[var(--danger)]">
+                  {lang === 'tr' ? 'Umre aşamaları sıfırlansın mı?' : 'Reset Umrah progress?'}
+                </span>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmUmrahReset(false)}
+                    className="rounded-lg bg-[var(--bg-elevated)] px-2 py-1 font-bold"
+                  >
+                    {t('cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearStepsByPrefix('umre-');
+                      setConfirmUmrahReset(false);
+                    }}
+                    className="rounded-lg bg-[var(--danger)] px-2 py-1 font-bold text-white"
+                  >
+                    {lang === 'tr' ? 'Sıfırla' : 'Reset'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Primary Quick Actions — Equal Height, Crisp Single Line */}
       <div className="grid grid-cols-2 gap-2.5">

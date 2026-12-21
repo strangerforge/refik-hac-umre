@@ -3,6 +3,7 @@ import { Heart, CheckCircle2, ArrowLeft, ArrowRight, RotateCcw } from 'lucide-re
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { filterStepsByPreferences, type FlowId } from '../../data/guides';
+import { getSpecialStateGuideBanner } from '../../data/specialStateNotes';
 import { RulingBadge } from '../../components/RulingBadge';
 import { StepIllustration } from '../../components/StepIllustration';
 import { AudioBar } from '../../components/AudioBar';
@@ -102,10 +103,14 @@ export function StepDetailView({ flowId, stepId }: { flowId: FlowId; stepId: str
             {step.femaleNoteTr}
           </div>
         )}
-        {settings.gender === 'female' && settings.femaleSpecialMode && step.femaleSpecialNoteTr && (
+        {settings.gender === 'female' && settings.femaleSpecialMode && (
           <div className="rounded-xl border border-[var(--badge-farz)] bg-[var(--badge-farz)]/10 p-3 text-xs">
             <strong>{lang === 'tr' ? 'Özel Hâl Hükmü:' : 'Special State Ruling:'}</strong>{' '}
-            {lang === 'tr' ? step.femaleSpecialNoteTr : step.femaleSpecialNoteEn ?? step.femaleSpecialNoteTr}
+            {step.femaleSpecialNoteTr
+              ? lang === 'tr'
+                ? step.femaleSpecialNoteTr
+                : step.femaleSpecialNoteEn ?? step.femaleSpecialNoteTr
+              : getSpecialStateGuideBanner(settings.madhhab, lang)}
           </div>
         )}
         {step.madhhabDiffTr?.[settings.madhhab] && (

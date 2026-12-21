@@ -1,4 +1,4 @@
-import quranFull from './quran/quran_full.json';
+import duaAyahs from './quran/dua_ayahs.json';
 import { ESMA_LIST } from './esma';
 
 export type DuaTab = 'umre' | 'hac' | 'both';
@@ -368,7 +368,10 @@ const QURANIC_DUA_REFS: Array<[number, number, string, string]> = [
   [94, 5, 'Zorlukla Beraber Kolaylık Müjdesi', 'With Hardship Comes Ease (Sharh 5)'],
 ];
 
-const quranMap = quranFull as Record<string, Array<{ n: number; ar: string; tr: string; en: string }>>;
+const duaAyahMap = duaAyahs as Record<
+  string,
+  { n: number; ar: string; trLit?: string; tr: string; en: string }
+>;
 
 const ARABIC_TR_MAP: Record<string, string> = {
   'ا': 'a', 'أ': 'e', 'إ': 'i', 'آ': 'â', 'ب': 'b', 'ت': 't', 'ث': 's', 'ج': 'c', 'ح': 'h',
@@ -394,7 +397,7 @@ function transliterateArabic(ar: string, mode: 'tr' | 'en'): string {
 }
 
 const QURANIC_DUAS: DuaItem[] = QURANIC_DUA_REFS.map(([surah, ayah, titleTr, titleEn], idx) => {
-  const row = quranMap[String(surah)]?.find((a) => a.n === ayah);
+  const row = duaAyahMap[`${surah}:${ayah}`];
   const arabicText = row?.ar ?? 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً';
   return {
     id: `dua-q-${idx + 1}`,
@@ -403,7 +406,7 @@ const QURANIC_DUAS: DuaItem[] = QURANIC_DUA_REFS.map(([surah, ayah, titleTr, tit
     titleTr,
     titleEn,
     arabic: arabicText,
-    trPronunciation: transliterateArabic(arabicText, 'tr'),
+    trPronunciation: row?.trLit || transliterateArabic(arabicText, 'tr'),
     trMeaning: row?.tr ?? titleTr,
     enPronunciation: transliterateArabic(arabicText, 'en'),
     enMeaning: row?.en ?? titleEn,

@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n';
 
 const EMERGENCY_NUMBERS = [
   { num: '911', tr: 'Suudi Genel Acil (Polis · Ambulans · İtfaiye)', en: 'Saudi Emergency (Police/Ambulance/Fire)' },
+  { num: '997', tr: 'Suudi Ambulans (Hilal-i Ahmer)', en: 'Saudi Red Crescent Ambulance' },
   { num: '937', tr: 'Sağlık Bakanlığı 7/24 Danışma', en: 'Ministry of Health 24/7' },
   { num: '993', tr: 'Trafik Kazaları', en: 'Traffic Accidents' },
   { num: '998', tr: 'Sivil Savunma', en: 'Civil Defense' },
@@ -33,7 +34,7 @@ export function SosScreen() {
     } catch {
       // Share text even without GPS
     }
-    const text = `ACİL / KAYBOLDUM — ${eid.fullName || 'Refik Kullanıcısı'}\nOtel: ${eid.hotelName || settings.trip.hotelName || '-'}\nKonumum: ${coordLine}`;
+    const text = `ACİL / KAYBOLDUM — ${eid.fullName || 'Refik Kullanıcısı'}\nOtel: ${eid.hotelName || settings.trip.hotelName || '-'}${eid.hotelAddress ? `\nOtel Adresi: ${eid.hotelAddress}` : ''}${eid.medicalNotes ? `\nSağlık Notu: ${eid.medicalNotes}` : ''}\nKonumum: ${coordLine}`;
     try {
       await Share.share({ title: 'ACİL Konum Paylaşımı', text });
       setShareMsg(lang === 'tr' ? 'Konum paylaşım ekranı açıldı.' : 'Share sheet opened.');
@@ -137,6 +138,20 @@ export function SosScreen() {
             placeholder="Acil Telefon (+90...)"
             className="rounded-xl bg-white/10 px-3 py-2 text-white placeholder:text-white/60 outline-none"
           />
+          <input
+            type="text"
+            value={eid.hotelAddress ?? ''}
+            onChange={(e) => updateEid({ hotelAddress: e.target.value })}
+            placeholder={lang === 'tr' ? 'Otel Adresi / Bölge (العنوان)' : 'Hotel Address / District'}
+            className="col-span-2 rounded-xl bg-white/10 px-3 py-2 text-white placeholder:text-white/60 outline-none"
+          />
+          <input
+            type="text"
+            value={eid.medicalNotes}
+            onChange={(e) => updateEid({ medicalNotes: e.target.value })}
+            placeholder={lang === 'tr' ? 'Sağlık Notu / İlaç / Alerji (ملاحظة صحية)' : 'Medical Notes / Allergies'}
+            className="col-span-2 rounded-xl bg-white/10 px-3 py-2 text-white placeholder:text-white/60 outline-none"
+          />
         </div>
       </section>
 
@@ -183,7 +198,9 @@ export function SosScreen() {
             <div className="space-y-2 rounded-2xl border-2 border-[#E5B44B] bg-white/10 p-5 text-left text-base">
               <p><strong>İsim / الاسم / Name:</strong> {eid.fullName || '—'}</p>
               <p><strong>Otel / الفندق / Hotel:</strong> {eid.hotelName || settings.trip.hotelName || '—'}</p>
+              <p><strong>Adres / العنوان / Address:</strong> {eid.hotelAddress || '—'}</p>
               <p><strong>Kan / فصيلة الدم / Blood:</strong> {eid.bloodType || '—'}</p>
+              <p><strong>Sağlık / ملاحظة صحية / Medical:</strong> {eid.medicalNotes || '—'}</p>
               <p><strong>Acil Kişi / للطوارئ / Contact:</strong> {eid.emergencyContactName || '—'} ({eid.emergencyContactPhone || '—'})</p>
             </div>
           </div>

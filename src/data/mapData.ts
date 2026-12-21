@@ -84,3 +84,155 @@ export function calculateDistanceAndBearing(
 
   return { meters, bearingDeg };
 }
+
+export function formatDistance(meters: number, lang: 'tr' | 'en' = 'tr'): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  const km = meters / 1000;
+  if (lang === 'tr') {
+    return `${km.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
+  return `${km.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+}
+
+export function bearingToCompass(bearingDeg: number, lang: 'tr' | 'en' = 'tr'): string {
+  const dirsTr = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+  const dirsEn = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const normalized = ((bearingDeg % 360) + 360) % 360;
+  const idx = Math.round(normalized / 45) % 8;
+  return lang === 'tr' ? dirsTr[idx] : dirsEn[idx];
+}
+
+export function buildGoogleMapsDirectionsUrl(
+  lat: number,
+  lng: number,
+  travelMode: 'walking' | 'driving' = 'walking'
+): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${travelMode}`;
+}
+
+export interface HotelDistrictPreset {
+  id: string;
+  city: 'mekke' | 'medine';
+  labelTr: string;
+  labelEn: string;
+  lat: number;
+  lng: number;
+}
+
+export const HOTEL_DISTRICT_PRESETS: HotelDistrictPreset[] = [
+  { id: 'mk-ajyad', city: 'mekke', labelTr: 'Ecyâd / Saat Kulesi', labelEn: 'Ajyad / Clock Tower', lat: 21.4187, lng: 39.8257 },
+  { id: 'mk-ibrahim', city: 'mekke', labelTr: 'İbrahim el-Halil Caddesi', labelEn: 'Ibrahim al-Khalil St', lat: 21.4165, lng: 39.8226 },
+  { id: 'mk-misfalah', city: 'mekke', labelTr: 'Misfalah Bölgesi', labelEn: 'Misfalah District', lat: 21.4126, lng: 39.8235 },
+  { id: 'mk-shubaikah', city: 'mekke', labelTr: 'Şebike / Kral Fahd Yönü', labelEn: 'Shubaikah / West Side', lat: 21.4214, lng: 39.8211 },
+  { id: 'mk-aziziyah', city: 'mekke', labelTr: 'Aziziye Bölgesi', labelEn: 'Aziziyah District', lat: 21.4043, lng: 39.8698 },
+  { id: 'md-markaziyah-n', city: 'medine', labelTr: 'Merkeziyye Kuzey (Taiba)', labelEn: 'Markaziyah North', lat: 24.4712, lng: 39.6102 },
+  { id: 'md-markaziyah-e', city: 'medine', labelTr: 'Merkeziyye Doğu (Bakî)', labelEn: 'Markaziyah East (Baqi)', lat: 24.4680, lng: 39.6145 },
+  { id: 'md-markaziyah-w', city: 'medine', labelTr: 'Merkeziyye Batı', labelEn: 'Markaziyah West', lat: 24.4675, lng: 39.6068 },
+  { id: 'md-markaziyah-s', city: 'medine', labelTr: 'Merkeziyye Güney (Kuba)', labelEn: 'Markaziyah South (Quba)', lat: 24.4642, lng: 39.6119 },
+];
+
+export interface HaremGateRange {
+  min: number;
+  max: number;
+  facadeTr: string;
+  facadeEn: string;
+  nearestMainGateTr: string;
+  nearestMainGateEn: string;
+  landmarkTr: string;
+  landmarkEn: string;
+  lat: number;
+  lng: number;
+}
+
+export const HAREM_GATE_RANGES: HaremGateRange[] = [
+  {
+    min: 1,
+    max: 10,
+    facadeTr: 'Güney Cephesi (Saat Kulesi / Ecyâd)',
+    facadeEn: 'South Facade (Clock Tower / Ajyad)',
+    nearestMainGateTr: 'Kral Abdülaziz Kapısı (Kapı 1)',
+    nearestMainGateEn: 'King Abdulaziz Gate (Gate 1)',
+    landmarkTr: 'Ebrâcü’l-Beyt (Saat Kulesi) ve Ecyâd otelleri karşısı.',
+    landmarkEn: 'Facing Abraj Al Bait Clock Tower & Ajyad hotels.',
+    lat: 21.4209,
+    lng: 39.8260,
+  },
+  {
+    min: 11,
+    max: 25,
+    facadeTr: 'Doğu Cephesi (Safâ – Merve / Mes’a)',
+    facadeEn: 'East Facade (Safa – Marwa / Mas’a)',
+    nearestMainGateTr: 'Safâ (11), Bâbü’s-Selâm (19) & Merve (25)',
+    nearestMainGateEn: 'Safa (11), Bab al-Salam (19) & Marwa (25)',
+    landmarkTr: 'Sa’y koridoru boyunca uzanır; çıkışta berber ve servis alanları vardır.',
+    landmarkEn: 'Runs along the Sa’y corridor with barbers and exits at Marwa.',
+    lat: 21.4227,
+    lng: 39.8276,
+  },
+  {
+    min: 26,
+    max: 44,
+    facadeTr: 'Kuzeydoğu Cephesi (Merve – Gazze Yönü)',
+    facadeEn: 'Northeast Facade (Marwa – Gazza Side)',
+    nearestMainGateTr: 'Merve (25) ve El-Fetih (45) arası',
+    nearestMainGateEn: 'Between Marwa (25) and Bab al-Fath (45)',
+    landmarkTr: 'Kuzeydoğu avlusu, Gazze ve Süleymaniye otel çıkışlarına yakın.',
+    landmarkEn: 'Northeast plaza toward Gazza & Sulaymaniyah side.',
+    lat: 21.4249,
+    lng: 39.8268,
+  },
+  {
+    min: 45,
+    max: 61,
+    facadeTr: 'Kuzey Cephesi (El-Fetih Bölgesi)',
+    facadeEn: 'North Facade (Bab al-Fath Zone)',
+    nearestMainGateTr: 'El-Fetih Kapısı (Kapı 45)',
+    nearestMainGateEn: 'Bab al-Fath (Gate 45)',
+    landmarkTr: 'Kuzey genişletme ve Mataf üst kat geçişlerine yakındır.',
+    landmarkEn: 'Close to northern expansion and upper Mataf bridges.',
+    lat: 21.4245,
+    lng: 39.8258,
+  },
+  {
+    min: 62,
+    max: 78,
+    facadeTr: 'Kuzeybatı Cephesi (Umre Kapısı Bölgesi)',
+    facadeEn: 'Northwest Facade (Bab al-Umrah Zone)',
+    nearestMainGateTr: 'Umre Kapısı (Kapı 62)',
+    nearestMainGateEn: 'Bab al-Umrah (Gate 62)',
+    landmarkTr: 'Tavaf alanına doğrudan geçiş ve Şebike kuzey bağlantısı.',
+    landmarkEn: 'Direct path to Mataf and northern Shubaikah plaza.',
+    lat: 21.4239,
+    lng: 39.8240,
+  },
+  {
+    min: 79,
+    max: 99,
+    facadeTr: 'Batı Cephesi (Kral Fahd / Şebike)',
+    facadeEn: 'West Facade (King Fahd / Shubaikah)',
+    nearestMainGateTr: 'Kral Fahd Kapısı (Kapı 79)',
+    nearestMainGateEn: 'King Fahd Gate (Gate 79)',
+    landmarkTr: 'Engelli rampaları, İbrahim el-Halil ve Şebike otellerine çıkış.',
+    landmarkEn: 'Wheelchair ramps and exits toward Shubaikah & Ibrahim al-Khalil St.',
+    lat: 21.4222,
+    lng: 39.8235,
+  },
+  {
+    min: 100,
+    max: 140,
+    facadeTr: 'Kuzey Genişletme (Kral Abdullah Holü)',
+    facadeEn: 'North Expansion (King Abdullah Hall)',
+    nearestMainGateTr: 'Kral Abdullah Kapısı (Kapı 100)',
+    nearestMainGateEn: 'King Abdullah Gate (Gate 100)',
+    landmarkTr: 'Geniş, serin namaz holleri ve Kuzey Avlu abdesthaneleri (Bölge 8).',
+    landmarkEn: 'Spacious air-conditioned prayer halls & North Wudu Block 8.',
+    lat: 21.4256,
+    lng: 39.8246,
+  },
+];
+
+export function findHaremGateInfo(gateNo: number): HaremGateRange | null {
+  if (!Number.isFinite(gateNo) || gateNo < 1 || gateNo > 140) return null;
+  const n = Math.floor(gateNo);
+  return HAREM_GATE_RANGES.find((r) => n >= r.min && n <= r.max) ?? null;
+}

@@ -8,12 +8,23 @@ import {
   ZoomIn,
   ZoomOut,
   ChevronRight,
+  Search,
+  AlertCircle,
 } from 'lucide-react';
 import { Geolocation } from '@capacitor/geolocation';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
-import { MAP_POIS, type PoiCategory } from '../../data/mapData';
+import {
+  MAP_POIS,
+  calculateDistanceAndBearing,
+  formatDistance,
+  bearingToCompass,
+  buildGoogleMapsDirectionsUrl,
+  findHaremGateInfo,
+  type PoiCategory,
+} from '../../data/mapData';
 import { SIYER_PLACES } from '../../data/siyerPlaces';
+import { SacredPlaceArt } from '../../components/SacredPlaceArt';
 import { storage } from '../../services/storage';
 import type { FamilyPin } from '../../types/app';
 
@@ -34,6 +45,7 @@ export function MapScreen() {
   const { lang } = useTranslation();
   const [tab, setTab] = useState<'mekke' | 'medine' | 'siyer'>('mekke');
   const [cat, setCat] = useState<'all' | PoiCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [zoom, setZoom] = useState(1);
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
@@ -42,8 +54,35 @@ export function MapScreen() {
 
   const visiblePois = useMemo(() => {
     if (tab === 'siyer') return [];
-    return MAP_POIS.filter((p) => p.city === tab && (cat === 'all' || p.category === cat));
-  }, [tab, cat]);
+    const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
+    return MAP_POIS.filter((p) => {
+      if (p.city !== tab) return false;
+      if (cat !== 'all' && p.category !== cat) return false;
+      if (!q) return true;
+      return `${p.gateNo ?? ''} ${p.nameTr} ${p.nameEn} ${p.noteTr} ${p.noteEn}`
+        .toLocaleLowerCase('tr-TR')
+        .includes(q);
+    });
+  }, [tab, cat, searchQuery]);
+
+  const visibleSiyer = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
+    if (!q) return SIYER_PLACES;
+    return SIYER_PLACES.filter((sp) =>
+      `${sp.region} ${sp.nameTr} ${sp.nameEn} ${sp.shortTr} ${sp.shortEn}`
+        .toLocaleLowerCase('tr-TR')
+        .includes(q)
+    );
+  }, [searchQuery]);
+
+  const gateRangeMatch = useMemo(() => {
+    if (tab !== 'mekke') return null;
+    const trimmed = searchQuery.trim();
+    if (!/^\d{1,3}$/.test(trimmed)) return null;
+    const num = Number(trimmed);
+    const info = findHaremGateInfo(num);
+    return info ? { gateNo: num, info } : null;
+  }, [tab, searchQuery]);
 
   const bounds = useMemo(() => {
     if (tab === 'mekke') return { minLat: 21.417, maxLat: 21.428, minLng: 39.820, maxLng: 39.830 };
@@ -72,6 +111,10 @@ export function MapScreen() {
   };
 
   const selectedPoi = visiblePois.find((p) => p.id === selectedPoiId) ?? visiblePois[0] ?? null;
+  const selectedPoiDistance =
+    selectedPoi && userPos
+      ? calculateDistanceAndBearing(userPos, { lat: selectedPoi.lat, lng: selectedPoi.lng })
+      : null;
 
   return (
     <div className="space-y-3">
@@ -118,9 +161,25 @@ export function MapScreen() {
         ))}
       </div>
 
+      {/* In-map Search Box */}
+      <div className="refik-card flex items-center gap-2 px-3 py-2">
+        <Search className="h-4 w-4 shrink-0 text-[var(--accent-gold-text)]" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={
+            lang === 'tr'
+              ? 'Kapı no, isim veya bölge ara (1–140)...'
+              : 'Search gate number, name or zone (1–140)...'
+          }
+          className="w-full bg-transparent text-xs outline-none"
+        />
+      </div>
+
       {/* Category Filter Chips for Mekke / Medine */}
       {tab !== 'siyer' && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 text-xs">
           {FILTER_CHIPS.map((chip) => (
             <button
               key={chip.id}
@@ -196,8 +255,40 @@ export function MapScreen() {
             )}
             {tab === 'medine' && (
               <g>
-                <rect x="130" y="88" width="64" height="46" rx="6" fill="rgba(30,107,82,0.28)" stroke="#38A17A" strokeWidth="1.5" />
-                <text x="162" y="114" textAnchor="middle" fill="#F7F3EA" fontSize="8" fontWeight="bold">MESCİD-İ NEBEVÎ</text>
+                {/* Outer courtyard umbrellas */}
+                {[94, 114, 210, 230].map((ux) => (
+                  <g key={`umb-${ux}`} opacity="0.45">
+                    <circle cx={ux} cy="74" r="5" fill="#E8C97A" />
+                    <circle cx={ux} cy="146" r="5" fill="#E8C97A" />
+                  </g>
+                ))}
+                {/* Main Mosque footprint */}
+                <rect x="116" y="82" width="92" height="56" rx="6" fill="rgba(30,107,82,0.28)" stroke="#38A17A" strokeWidth="1.5" />
+                {/* 4 corner minarets */}
+                {[
+                  [118, 84],
+                  [206, 84],
+                  [118, 136],
+                  [206, 136],
+                ].map(([mx, my], idx) => (
+                  <circle key={`mn-${idx}`} cx={mx} cy={my} r="3" fill="#E8C97A" />
+                ))}
+                {/* Rawdah-i Mutahhara (between Minbar & Hujrah) */}
+                <rect x="148" y="114" width="22" height="16" rx="2" fill="rgba(16,185,129,0.55)" stroke="#6EE7B7" strokeWidth="1" />
+                {/* Minbar */}
+                <rect x="144" y="121" width="4" height="6" rx="1" fill="#FDE68A" />
+                {/* Hujrah al-Sharifah & Green Dome */}
+                <circle cx="182" cy="122" r="9.5" fill="#15803D" stroke="#E8C97A" strokeWidth="1.5" />
+                <circle cx="182" cy="122" r="3" fill="#E8C97A" />
+                <text x="162" y="96" textAnchor="middle" fill="#F7F3EA" fontSize="7.5" fontWeight="bold">
+                  MESCİD-İ NEBEVÎ
+                </text>
+                <text x="159" y="111" textAnchor="middle" fill="#A7F3D0" fontSize="5.5" fontWeight="bold">
+                  Ravza
+                </text>
+                <text x="182" y="137" textAnchor="middle" fill="#FDE68A" fontSize="5.5" fontWeight="bold">
+                  Yeşil Kubbe
+                </text>
               </g>
             )}
 
@@ -229,7 +320,7 @@ export function MapScreen() {
                     </g>
                   );
                 })
-              : SIYER_PLACES.map((sp) => {
+              : visibleSiyer.map((sp) => {
                   const pt = project(sp.lat, sp.lng);
                   return (
                     <g
@@ -263,14 +354,77 @@ export function MapScreen() {
           </svg>
         </div>
 
-        {gpsNotice && <p className="mt-1.5 px-1 text-[11px] text-[var(--accent-gold)]">{gpsNotice}</p>}
+        {gpsNotice && <p className="mt-1.5 px-1 text-[11px] text-[var(--accent-gold-text)]">{gpsNotice}</p>}
+
+        {/* Color-coded legend */}
+        {tab !== 'siyer' && (
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] px-1 pt-2 text-[10px] font-semibold text-[var(--text-secondary)]">
+            {FILTER_CHIPS.filter((c) => c.id !== 'all').map((c) => (
+              <span key={`lg-${c.id}`} className="inline-flex items-center gap-1">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: c.color }}
+                />
+                {c[lang]}
+              </span>
+            ))}
+          </div>
+        )}
       </section>
+
+      {/* Schematic Official Signage Disclaimer Banner */}
+      <div
+        role="note"
+        className="flex items-start gap-2 rounded-xl border border-[var(--accent-gold)]/50 bg-[var(--accent-gold-soft)]/60 p-2.5 text-[11px] leading-relaxed text-[var(--text-primary)]"
+      >
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold-text)]" />
+        <span>
+          {lang === 'tr'
+            ? 'Şematik yönlendirme haritasıdır; kalabalık ve geçici kapanmalarda sahadaki resmi Mescid-i Harâm / Mescid-i Nebevî tabelalarını esas alın.'
+            : 'Schematic orientation map; follow official Masjid al-Haram / Nabawi signage during crowds or temporary closures.'}
+        </span>
+      </div>
+
+      {/* 1-140 Harem Gate Range Instant Match */}
+      {gateRangeMatch && (
+        <section className="refik-navy-card space-y-2 border border-[var(--accent-gold)] p-3.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-[var(--accent-gold)] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F1D3A]">
+              {lang === 'tr' ? `Kapı ${gateRangeMatch.gateNo}` : `Gate ${gateRangeMatch.gateNo}`}
+            </span>
+            <span className="text-[11px] font-semibold text-[var(--accent-gold)]">
+              {lang === 'tr'
+                ? `Aralık: ${gateRangeMatch.info.min}–${gateRangeMatch.info.max}`
+                : `Range: ${gateRangeMatch.info.min}–${gateRangeMatch.info.max}`}
+            </span>
+          </div>
+          <p className="text-sm font-bold text-white">
+            {lang === 'tr' ? gateRangeMatch.info.facadeTr : gateRangeMatch.info.facadeEn}
+          </p>
+          <p className="text-xs opacity-90">
+            <strong>{lang === 'tr' ? 'En Yakın Ana Kapı:' : 'Nearest Main Gate:'}</strong>{' '}
+            {lang === 'tr' ? gateRangeMatch.info.nearestMainGateTr : gateRangeMatch.info.nearestMainGateEn}
+          </p>
+          <p className="text-[11px] opacity-80">
+            {lang === 'tr' ? gateRangeMatch.info.landmarkTr : gateRangeMatch.info.landmarkEn}
+          </p>
+          <a
+            href={buildGoogleMapsDirectionsUrl(gateRangeMatch.info.lat, gateRangeMatch.info.lng, 'walking')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="refik-gold-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs no-underline"
+          >
+            <Navigation className="h-3.5 w-3.5" />
+            <span>{lang === 'tr' ? 'Bu Cepheye Git (Google Haritalar)' : 'Navigate to Facade'}</span>
+          </a>
+        </section>
+      )}
 
       {/* Selected POI Details or 47 Siyer Places List */}
       {tab !== 'siyer' ? (
         <div className="space-y-2">
           {selectedPoi && (
-            <div className="refik-navy-card p-3.5">
+            <div className="refik-navy-card space-y-2.5 p-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-[var(--accent-gold)]">
@@ -280,17 +434,68 @@ export function MapScreen() {
                     {lang === 'tr' ? selectedPoi.noteTr : selectedPoi.noteEn}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleFindMe}
+                  className="flex shrink-0 items-center gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <Crosshair className="h-3 w-3 text-[var(--accent-gold)]" />
+                  <span>{lang === 'tr' ? 'Konumum' : 'My Spot'}</span>
+                </button>
+              </div>
+
+              {selectedPoiDistance && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 pt-2 text-xs font-bold text-[var(--accent-gold)]">
+                  <span>
+                    {lang === 'tr' ? 'Tahmini Mesafe:' : 'Est. Distance:'}{' '}
+                    {formatDistance(selectedPoiDistance.meters, lang)}
+                  </span>
+                  <span>
+                    {lang === 'tr' ? 'Yön Açısı:' : 'Bearing:'}{' '}
+                    {Math.round(selectedPoiDistance.bearingDeg)}° ({bearingToCompass(selectedPoiDistance.bearingDeg, lang)})
+                  </span>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <a
+                  href={buildGoogleMapsDirectionsUrl(
+                    selectedPoi.lat,
+                    selectedPoi.lng,
+                    selectedPoi.category === 'otopark' || (selectedPoiDistance?.meters ?? 0) > 2500
+                      ? 'driving'
+                      : 'walking'
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="refik-gold-btn flex flex-1 items-center justify-center gap-1.5 py-2 text-xs no-underline"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>{lang === 'tr' ? 'Oraya Git (Google Haritalar)' : 'Directions (Google Maps)'}</span>
+                </a>
                 <a
                   href={`https://www.openstreetmap.org/?mlat=${selectedPoi.lat}&mlon=${selectedPoi.lng}#map=18/${selectedPoi.lat}/${selectedPoi.lng}`}
                   target="_blank"
-                  rel="noreferrer"
-                  className="flex shrink-0 items-center gap-1 rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-[var(--accent-gold)]"
+                  rel="noopener noreferrer"
+                  className="flex shrink-0 items-center gap-1 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold text-[var(--accent-gold)] no-underline"
                 >
                   <ExternalLink className="h-3 w-3" />
                   <span>OSM</span>
                 </a>
               </div>
             </div>
+          )}
+
+          {visiblePois.length > 0 && (
+            <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              {lang === 'tr' ? `Gösterilen Noktalar (${visiblePois.length})` : `Shown Places (${visiblePois.length})`}
+            </p>
+          )}
+
+          {visiblePois.length === 0 && (
+            <p className="refik-card p-3 text-center text-xs text-[var(--text-secondary)]">
+              {lang === 'tr' ? 'Aramanızla eşleşen nokta bulunamadı.' : 'No matching places found.'}
+            </p>
           )}
 
           {visiblePois.map((poi) => (
@@ -311,27 +516,43 @@ export function MapScreen() {
                   </p>
                 </div>
               </div>
+              {userPos && (
+                <span className="shrink-0 pl-2 text-[11px] font-bold text-[var(--accent-gold-text)]">
+                  {formatDistance(
+                    calculateDistanceAndBearing(userPos, { lat: poi.lat, lng: poi.lng }).meters,
+                    lang
+                  )}
+                </span>
+              )}
             </button>
           ))}
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs font-bold text-[var(--accent-gold)]">
+          <p className="text-xs font-bold text-[var(--accent-gold-text)]">
             {lang === 'tr'
-              ? `Gittiğiniz Yerde Ne Yaşandı? (${SIYER_PLACES.length} Kutsal & Siyer Mekânı)`
-              : `What Happened Here? (${SIYER_PLACES.length} Sacred & Siyer Sites)`}
+              ? `Gittiğiniz Yerde Ne Yaşandı? (${visibleSiyer.length} Kutsal & Siyer Mekânı)`
+              : `What Happened Here? (${visibleSiyer.length} Sacred & Siyer Sites)`}
           </p>
-          {SIYER_PLACES.map((sp) => (
+          {visibleSiyer.map((sp) => (
             <button
               key={sp.id}
               type="button"
               onClick={() => navigate('siyer_detail', { id: sp.id })}
-              className="refik-card flex w-full items-center justify-between gap-2 p-3 text-left"
+              className="refik-card flex w-full items-center justify-between gap-2.5 p-2.5 text-left"
             >
-              <div className="min-w-0">
-                <span className="rounded-full bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold uppercase">
-                  {sp.region}
-                </span>
+              <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg">
+                <SacredPlaceArt variant={sp.artVariant} className="h-14 w-20" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold uppercase">
+                    {sp.region}
+                  </span>
+                  <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                    🚕 {sp.estimatedTaxiSar}
+                  </span>
+                </div>
                 <p className="mt-1 truncate text-sm font-bold">
                   {lang === 'tr' ? sp.nameTr : sp.nameEn}
                 </p>
@@ -339,7 +560,17 @@ export function MapScreen() {
                   {lang === 'tr' ? sp.shortTr : sp.shortEn}
                 </p>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
+              <div className="flex shrink-0 items-center gap-1.5">
+                {userPos && (
+                  <span className="text-[11px] font-bold text-[var(--accent-gold-text)]">
+                    {formatDistance(
+                      calculateDistanceAndBearing(userPos, { lat: sp.lat, lng: sp.lng }).meters,
+                      lang
+                    )}
+                  </span>
+                )}
+                <ChevronRight className="h-4 w-4 text-[var(--accent-gold)]" />
+              </div>
             </button>
           ))}
         </div>

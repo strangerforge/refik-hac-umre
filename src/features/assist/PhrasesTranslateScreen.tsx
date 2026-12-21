@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
-import { Maximize2, Mic, ExternalLink, X } from 'lucide-react';
+import { Maximize2, Mic, ExternalLink, X, ArrowLeftRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
 import { PHRASE_CARDS, type PhraseCard } from '../../data/phrases';
 import { AudioBar } from '../../components/AudioBar';
+import {
+  resolveAiProvider,
+  translateWithAi,
+  type TranslateDirection,
+} from '../../services/aiProvider';
 
 const CATS: Array<{ id: 'all' | PhraseCard['category']; tr: string; en: string }> = [
   { id: 'all', tr: 'Tümü', en: 'All' },
@@ -20,6 +25,7 @@ export function PhrasesTranslateScreen() {
   const { lang } = useTranslation();
   const [cat, setCat] = useState<'all' | PhraseCard['category']>('all');
   const [bigCard, setBigCard] = useState<PhraseCard | null>(null);
+  const [direction, setDirection] = useState<TranslateDirection>('to_ar');
   const [liveInput, setLiveInput] = useState('');
   const [liveOutput, setLiveOutput] = useState('');
   const [liveStatus, setLiveStatus] = useState('');
@@ -42,7 +48,7 @@ export function PhrasesTranslateScreen() {
 
     try {
       const rec = new SpeechRec();
-      rec.lang = lang === 'tr' ? 'tr-TR' : 'en-US';
+      rec.lang = direction === 'from_ar' ? 'ar-SA' : lang === 'tr' ? 'tr-TR' : 'en-US';
       rec.onresult = (event: any) => {
         const transcript = event.results?.[0]?.[0]?.transcript ?? '';
         setLiveInput(transcript);
@@ -62,63 +68,49 @@ export function PhrasesTranslateScreen() {
 
   const handleLiveTranslate = async () => {
     if (!liveInput.trim()) return;
-    if (navigator.onLine === false || !settings.byokApiKey) {
+    if (navigator.onLine === false || !resolveAiProvider(settings)) {
       setLiveOutput('');
       setLiveStatus(
         lang === 'tr'
-          ? 'İnternetsiz modda hazır Arapça konuşma kartları çalışır. Çevrimiçi canlı çeviri için Ayarlar’dan kendi API anahtarınızı ekleyebilir veya Google Çeviri’de açabilirsiniz.'
-          : 'Offline phrase cards are active. Add your own API key in Settings for inline online translation or open Google Translate.'
+          ? 'İnternetsiz modda hazır Arapça konuşma kartları çalışır. Çevrimiçi canlı çeviri için Ayarlar’dan ücretsiz Google Gemini veya kendi API anahtarınızı ekleyebilir ya da Google Çeviri’de açabilirsiniz.'
+          : 'Offline phrase cards are active. Add a free Google Gemini or personal API key in Settings for inline online translation, or open Google Translate.'
       );
       return;
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
-    try {
-      setLiveStatus(lang === 'tr' ? 'Çevriliyor...' : 'Translating...');
-      const endpoint =
-        settings.byokEndpoint || 'https://api.openai.com/v1/chat/completions';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${settings.byokApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [
-            { role: 'system', content: 'Translate concisely between Turkish/English and Saudi Arabic with Turkish pronunciation.' },
-            { role: 'user', content: liveInput },
-          ],
-        }),
-      });
-      if (!res.ok) {
-        setLiveOutput('');
-        setLiveStatus(
-          lang === 'tr'
-            ? `Çeviri servisi hata döndürdü (${res.status}); çevrimdışı kartları kullanabilirsiniz.`
-            : `Translation service error (${res.status}); use offline cards.`
-        );
-        return;
-      }
-      const json = await res.json();
-      setLiveOutput(json.choices?.[0]?.message?.content || '');
-      setLiveStatus('');
-    } catch (err) {
-      const isTimeout = err instanceof Error && err.name === 'AbortError';
-      setLiveOutput('');
+    setLiveStatus(lang === 'tr' ? 'Çevriliyor...' : 'Translating...');
+    const res = await translateWithAi(liveInput, settings, lang, undefined, direction);
+    if (res.ok && res.text) {
+      setLiveOutput(res.text);
       setLiveStatus(
-        isTimeout
+        res.provider === 'gemini'
           ? lang === 'tr'
-            ? 'Bağlantı zaman aşımına uğradı; çevrimdışı konuşma kartlarını kullanabilirsiniz.'
-            : 'Request timed out; use offline phrase cards.'
-          : lang === 'tr'
+            ? 'Google Gemini ile çevrildi'
+            : 'Translated with Google Gemini'
+          : ''
+      );
+      return;
+    }
+
+    setLiveOutput('');
+    if (res.error === 'timeout') {
+      setLiveStatus(
+        lang === 'tr'
+          ? 'Bağlantı zaman aşımına uğradı; çevrimdışı konuşma kartlarını kullanabilirsiniz.'
+          : 'Request timed out; use offline phrase cards.'
+      );
+    } else if (res.error === 'http_error') {
+      setLiveStatus(
+        lang === 'tr'
+          ? `Çeviri servisi hata döndürdü (${res.status}); çevrimdışı kartları kullanabilirsiniz.`
+          : `Translation service error (${res.status}); use offline cards.`
+      );
+    } else {
+      setLiveStatus(
+        lang === 'tr'
           ? 'Bağlantı yok; çevrimdışı kartları kullanabilirsiniz.'
           : 'Connection failed; use offline cards.'
       );
-    } finally {
-      clearTimeout(timer);
     }
   };
 
@@ -126,15 +118,45 @@ export function PhrasesTranslateScreen() {
     <div className="space-y-4">
       {/* Live Translate (with offline fallback) */}
       <section className="refik-navy-card space-y-2.5 p-4">
-        <h2 className="font-serif-title text-base font-bold text-[var(--accent-gold)]">
-          {lang === 'tr' ? 'Canlı Arapça Çeviri & Konuşma Kartları' : 'Live Arabic Translate & Offline Phrase Cards'}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-serif-title text-base font-bold text-[var(--accent-gold)]">
+            {lang === 'tr' ? 'Canlı Arapça Çeviri & Konuşma Kartları' : 'Live Arabic Translate & Offline Phrase Cards'}
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setDirection((d) => (d === 'to_ar' ? 'from_ar' : 'to_ar'));
+              setLiveOutput('');
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-[var(--accent-gold)]"
+          >
+            <ArrowLeftRight className="h-3 w-3" />
+            <span>
+              {direction === 'to_ar'
+                ? lang === 'tr'
+                  ? 'TR → AR'
+                  : 'EN → AR'
+                : lang === 'tr'
+                ? 'AR → TR'
+                : 'AR → EN'}
+            </span>
+          </button>
+        </div>
         <div className="flex gap-2">
           <input
             type="text"
+            dir={direction === 'from_ar' ? 'rtl' : 'ltr'}
             value={liveInput}
             onChange={(e) => setLiveInput(e.target.value)}
-            placeholder={lang === 'tr' ? 'Çevirmek istediğiniz cümle...' : 'Type phrase to translate...'}
+            placeholder={
+              direction === 'from_ar'
+                ? lang === 'tr'
+                  ? 'Arapça cümle yazın...'
+                  : 'Type Arabic phrase...'
+                : lang === 'tr'
+                ? 'Çevirmek istediğiniz cümle (Türkçe)...'
+                : 'Type phrase to translate...'
+            }
             className="flex-1 rounded-xl bg-white/10 px-3 py-2 text-xs text-white placeholder:text-white/60 outline-none"
           />
           <button
@@ -155,7 +177,9 @@ export function PhrasesTranslateScreen() {
             {lang === 'tr' ? 'Çevir' : 'Translate'}
           </button>
           <a
-            href={`https://translate.google.com/?sl=${lang}&tl=ar&text=${encodeURIComponent(liveInput)}`}
+            href={`https://translate.google.com/?sl=${direction === 'from_ar' ? 'ar' : lang}&tl=${
+              direction === 'from_ar' ? lang : 'ar'
+            }&text=${encodeURIComponent(liveInput)}`}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 font-bold"
@@ -164,7 +188,16 @@ export function PhrasesTranslateScreen() {
             <span>Google</span>
           </a>
         </div>
-        {liveOutput && <p className="rounded-xl bg-white/10 p-2.5 text-sm">{liveOutput}</p>}
+        {liveOutput && (
+          <div className="space-y-2 rounded-xl bg-white/10 p-3">
+            <p className="text-sm leading-relaxed whitespace-pre-line">{liveOutput}</p>
+            <AudioBar
+              label={lang === 'tr' ? 'Çeviriyi Sesli Oku' : 'Speak Translation'}
+              text={liveOutput}
+              speechLang={direction === 'to_ar' ? 'ar-SA' : lang === 'tr' ? 'tr-TR' : 'en-US'}
+            />
+          </div>
+        )}
         {liveStatus && <p className="text-[11px] text-[var(--accent-gold)]">{liveStatus}</p>}
       </section>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Compass, MapPin } from 'lucide-react';
+import { Compass, MapPin, AlertCircle } from 'lucide-react';
 import { Geolocation } from '@capacitor/geolocation';
 import { useApp } from '../../context/AppContext';
 import { useTranslation } from '../../i18n';
@@ -13,6 +13,14 @@ export function QiblaScreen() {
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMessage, setGpsMessage] = useState('');
   const [heading, setHeading] = useState<number>(0);
+  const [compassReady, setCompassReady] = useState(false);
+  const [sensorTimedOut, setSensorTimedOut] = useState(false);
+  const [permissionMsg, setPermissionMsg] = useState('');
+
+  const canRequestOrientationPermission =
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+      .requestPermission === 'function';
 
   const selectedCity = useMemo(() => findCityById(settings.selectedCityId), [settings.selectedCityId]);
   const activeCoords = gpsCoords ?? { lat: selectedCity.lat, lng: selectedCity.lng };
@@ -32,6 +40,8 @@ export function QiblaScreen() {
       const e = event as DeviceOrientationEvent;
       if (typeof e.alpha === 'number') {
         hasAbsolute = true;
+        setCompassReady(true);
+        setSensorTimedOut(false);
         setHeading((360 - e.alpha) % 360);
       }
     };
@@ -40,18 +50,51 @@ export function QiblaScreen() {
       const webkitHeading = (event as DeviceOrientationEvent & { webkitCompassHeading?: number })
         .webkitCompassHeading;
       if (typeof webkitHeading === 'number') {
+        setCompassReady(true);
+        setSensorTimedOut(false);
         setHeading(webkitHeading);
       } else if (typeof event.alpha === 'number') {
+        setCompassReady(true);
+        setSensorTimedOut(false);
         setHeading((360 - event.alpha) % 360);
       }
     };
     window.addEventListener('deviceorientationabsolute', handleAbsolute);
     window.addEventListener('deviceorientation', handleStandard);
+    const timer = window.setTimeout(() => {
+      setSensorTimedOut(true);
+    }, 3000);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener('deviceorientationabsolute', handleAbsolute);
       window.removeEventListener('deviceorientation', handleStandard);
     };
   }, []);
+
+  const handleRequestCompassPermission = async () => {
+    const req = (
+      DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
+    ).requestPermission;
+    if (typeof req !== 'function') return;
+    try {
+      const res = await req();
+      if (res === 'granted') {
+        setPermissionMsg(
+          lang === 'tr' ? 'Pusula izni verildi.' : 'Compass permission granted.'
+        );
+      } else {
+        setPermissionMsg(
+          lang === 'tr'
+            ? 'Pusula izni reddedildi; kıble açısı aşağıda gösterilmektedir.'
+            : 'Compass permission denied; Qibla angle is still calculated.'
+        );
+      }
+    } catch {
+      setPermissionMsg(
+        lang === 'tr' ? 'Pusula izni alınamadı.' : 'Could not request compass permission.'
+      );
+    }
+  };
 
   const handleUseGps = async () => {
     try {
@@ -116,15 +159,40 @@ export function QiblaScreen() {
             : `Distance to Kaaba: ${distanceKm} km · Works offline`}
         </p>
 
-        <button
-          type="button"
-          onClick={handleUseGps}
-          className="refik-gold-btn mt-3 flex items-center gap-1.5 px-4 py-2 text-xs"
-        >
-          <MapPin className="h-3.5 w-3.5" />
-          <span>{lang === 'tr' ? 'GPS ile Konumumu Bul' : 'Detect My Location (GPS)'}</span>
-        </button>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={handleUseGps}
+            className="refik-gold-btn flex items-center gap-1.5 px-4 py-2 text-xs"
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            <span>{lang === 'tr' ? 'GPS ile Konumumu Bul' : 'Detect My Location (GPS)'}</span>
+          </button>
+          {canRequestOrientationPermission && !compassReady && (
+            <button
+              type="button"
+              onClick={() => void handleRequestCompassPermission()}
+              className="rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-[var(--accent-gold)]"
+            >
+              {lang === 'tr' ? 'Pusula İznini Aç' : 'Enable Compass'}
+            </button>
+          )}
+        </div>
         {gpsMessage && <p className="mt-2 text-xs text-[var(--accent-gold)]">{gpsMessage}</p>}
+        {permissionMsg && <p className="mt-1 text-xs text-[var(--accent-gold)]">{permissionMsg}</p>}
+        {!compassReady && sensorTimedOut && (
+          <div
+            role="note"
+            className="mt-3 flex items-start gap-2 rounded-xl bg-white/10 p-2.5 text-left text-[11px] leading-relaxed text-white/90"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
+            <span>
+              {lang === 'tr'
+                ? 'Pusula sensörü bulunamadı; kıble açısı yine de hesaplandı. Kuzeyi (0°) referans alarak yukarıdaki açıya yönelebilirsiniz.'
+                : 'Compass sensor unavailable; Qibla angle is still calculated. Use True North (0°) as reference.'}
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Offline 325+ City Picker (Airplane / No-GPS Fallback) */}

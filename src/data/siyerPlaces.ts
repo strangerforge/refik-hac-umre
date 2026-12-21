@@ -5,6 +5,20 @@ export interface SiyerTopic {
   bodyEn: string;
 }
 
+export type SacredArtVariant =
+  | 'kaaba'
+  | 'safa-merve'
+  | 'hira'
+  | 'sevr'
+  | 'arafat'
+  | 'mina'
+  | 'muzdalifah'
+  | 'nabawi'
+  | 'quba'
+  | 'uhud'
+  | 'miqat'
+  | 'mosque';
+
 export interface SiyerPlace {
   id: string;
   region: 'mekke' | 'medine' | 'siyer';
@@ -16,6 +30,11 @@ export interface SiyerPlace {
   shortEn: string;
   topics: SiyerTopic[];
   source: string;
+  estimatedTaxiSar: string;
+  estimatedTaxiSarMid: number | null;
+  transportTipTr: string;
+  transportTipEn: string;
+  artVariant: SacredArtVariant;
 }
 
 const RAW_47: Array<
@@ -72,32 +91,115 @@ const RAW_47: Array<
   ['s-47', 'siyer', 'Cuhfe (Râbığ) Tarihî Mikatı', 'Historic Miqat of Al-Juhfah', 22.7124, 39.1466, 'Türkiye, Şam ve Mısır yönünden gelenlerin tarihî mikat bölgesi.', 'Historic Miqat station for travelers from Turkey, Levant, and Egypt.', 'Bugün Râbığ yakınlarında yer alır.', 'Diyanet Hac ve Umre İlmihali'],
 ];
 
+interface TransportMeta {
+  sar: string;
+  mid: number | null;
+  tipTr: string;
+  tipEn: string;
+  art: SacredArtVariant;
+}
+
+const CUSTOM_TRANSPORT: Record<string, TransportMeta> = {
+  's-1': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Mescid-i Haram merkezindedir; yürüyerek ulaşılır.', tipEn: 'Inside Masjid al-Haram; reachable on foot.', art: 'kaaba' },
+  's-2': { sar: 'Yürüme (Merkez)', mid: null, tipTr: 'Merkez otellerden yaya; uzak otellerden ücretsiz ring otobüsü.', tipEn: 'Walking distance from central hotels or free shuttle.', art: 'kaaba' },
+  's-3': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Kâbe güneydoğu köşesi; tavaf alanında yer alır.', tipEn: 'SE corner of the Kaaba inside Mataf.', art: 'kaaba' },
+  's-4': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Mataf içinde Kâbe’nin doğu yönündedir.', tipEn: 'Inside Mataf east of the Kaaba.', art: 'kaaba' },
+  's-5': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Kâbe kuzeybatı duvarı bitişiğindedir.', tipEn: 'Adjacent to NW wall of the Kaaba.', art: 'kaaba' },
+  's-6': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Mescid-i Haram doğu kanadındaki Mes’a koridorundadır.', tipEn: 'Inside Mas’a corridor on the eastern wing.', art: 'safa-merve' },
+  's-7': { sar: 'Yürüme (Harem İçi)', mid: null, tipTr: 'Mescid-i Haram içindeki tüm sebillerden ulaşılır.', tipEn: 'Available at dispensers across Masjid al-Haram.', art: 'kaaba' },
+  's-8': { sar: '25–40 SAR', mid: 32, tipTr: 'Harem’den taksi veya Uber/Careem ile ~15 dk; tırmanış 45–60 dk sürer.', tipEn: '~15 min by taxi/Uber from Haram; hike takes 45–60 min.', art: 'hira' },
+  's-9': { sar: '25–40 SAR', mid: 32, tipTr: 'Harem’den güneye taksiyle ~15 dk; dik patika tırmanışı ~1 saat.', tipEn: '~15 min south by taxi; steep hike takes ~1 hour.', art: 'sevr' },
+  's-10': { sar: '60–90 SAR', mid: 75, tipTr: 'Mekke’ye 21 km; gidiş-dönüş anlaşmalı taksi veya kafile otobüsü önerilir.', tipEn: '21 km from Mecca; round-trip taxi or group bus recommended.', art: 'arafat' },
+  's-11': { sar: '60–90 SAR', mid: 75, tipTr: 'Arafat ziyaretiyle birlikte aynı taksi/turda gezilir.', tipEn: 'Usually visited together with Arafat by taxi or tour.', art: 'arafat' },
+  's-12': { sar: '40–60 SAR', mid: 50, tipTr: 'Mina ile Arafat arasındadır; Arafat turu güzergâhında uğranır.', tipEn: 'Between Mina and Arafat; stop along the Arafat route.', art: 'muzdalifah' },
+  's-13': { sar: '30–45 SAR', mid: 38, tipTr: 'Harem’den doğuya ~15 dk taksi veya Mekke otobüs hattı.', tipEn: '~15 min east by taxi or Mecca bus.', art: 'mina' },
+  's-14': { sar: '30–45 SAR', mid: 38, tipTr: 'Mina vadisi içinde; Mina ziyaretiyle birlikte ulaşılır.', tipEn: 'Inside Mina valley; combine with Mina visit.', art: 'mina' },
+  's-15': { sar: '25–35 SAR', mid: 30, tipTr: 'Cemerat köprüsü yakınında; taksiyle ~12 dk.', tipEn: 'Near Jamarat bridge; ~12 min by taxi.', art: 'mina' },
+  's-16': { sar: 'Yürüme / 10–15 SAR', mid: 12, tipTr: 'Merve çıkışından kuzeye ~15 dk yürüyüş veya kısa taksi.', tipEn: '~15 min walk north from Marwa or short taxi.', art: 'mosque' },
+  's-17': { sar: 'Yürüme / 10–15 SAR', mid: 12, tipTr: 'Cennetü’l-Muallâ yolu üzerinde; Merve’den yürüyerek ~12 dk.', tipEn: '~12 min walk from Marwa toward Al-Mu’alla.', art: 'mosque' },
+  's-18': { sar: 'Yürüme (Harem Yanı)', mid: null, tipTr: 'Doğu avlusunun hemen dışında; 3 dk yürüme mesafesi.', tipEn: '3-min walk just outside eastern courtyard.', art: 'mosque' },
+  's-19': { sar: '20–30 SAR', mid: 25, tipTr: 'Şebike durağından beyaz minibüsler (~5 SAR) veya taksiyle ~15 dk.', tipEn: 'Shuttle vans (~5 SAR) from Shubaikah or ~15 min taxi.', art: 'miqat' },
+  's-20': { sar: '60–80 SAR', mid: 70, tipTr: 'Mekke’ye 24 km; gidiş-dönüş taksi pazarlığı yapmanız önerilir.', tipEn: '24 km from Mecca; agree on round-trip taxi fare.', art: 'miqat' },
+  's-21': { sar: '60–85 SAR', mid: 72, tipTr: 'Cidde yolu üzerinde ~25 km; taksi veya özel araçla ~30 dk.', tipEn: '~25 km on Jeddah road; ~30 min by taxi.', art: 'miqat' },
+  's-22': { sar: 'Yürüme (Harem Önü)', mid: null, tipTr: 'Kral Abdülaziz Kapısı (Kapı 1) tam karşısındadır.', tipEn: 'Directly opposite King Abdulaziz Gate (Gate 1).', art: 'kaaba' },
+  's-26': { sar: 'Yürüme (Merkez)', mid: null, tipTr: 'Merkeziyye otellerinden 2–10 dk yürüyüş mesafesindedir.', tipEn: '2–10 min walk from Markaziyah hotels.', art: 'nabawi' },
+  's-27': { sar: 'Yürüme (Mescit İçi)', mid: null, tipTr: 'Nusuk randevu saatinde Avlu 37 girişinden girilir.', tipEn: 'Enter via Gate 37 courtyard at your Nusuk permit time.', art: 'nabawi' },
+  's-28': { sar: 'Yürüme (Mescit Yanı)', mid: null, tipTr: 'Mescid-i Nebevî doğu avlusunun hemen bitişiğindedir.', tipEn: 'Immediately east of Masjid al-Nabawi plaza.', art: 'nabawi' },
+  's-29': { sar: '15–25 SAR', mid: 20, tipTr: 'Kuba yürüyüş bulvarından ~35 dk keyifli yürüyüş, golf aracı (10 SAR) veya taksi.', tipEn: '35-min scenic walk along Quba walkway, golf cart (10 SAR), or taxi.', art: 'quba' },
+  's-30': { sar: '20–30 SAR', mid: 25, tipTr: 'Mescid-i Nebevî’den kuzeye taksi veya Hop-On otobüsüyle ~12 dk.', tipEn: '~12 min north by taxi or sightseeing bus.', art: 'uhud' },
+  's-31': { sar: '15–25 SAR', mid: 20, tipTr: 'Merkezden kuzeybatıya taksiyle ~12 dk; Uhud turuyla birleştirilebilir.', tipEn: '~12 min NW by taxi; combine with Uhud tour.', art: 'quba' },
+  's-32': { sar: '15–20 SAR', mid: 18, tipTr: 'Mescid-i Nebevî’ye ~3 km; taksiyle ~10 dk.', tipEn: '~3 km from Masjid al-Nabawi; ~10 min taxi.', art: 'mosque' },
+  's-33': { sar: 'Yürüme (Mescit Yanı)', mid: null, tipTr: 'Güneybatı avlusundan 5 dk yürüme mesafesindedir.', tipEn: '5-min walk from SW courtyard.', art: 'mosque' },
+  's-34': { sar: 'Yürüme (Mescit Yanı)', mid: null, tipTr: 'Gamâme Mescidi’nin hemen yanındadır.', tipEn: 'Right beside Masjid al-Ghamamah.', art: 'mosque' },
+  's-35': { sar: 'Yürüme (Mescit Yanı)', mid: null, tipTr: 'Güneybatı avlusuna 5 dk yürüme mesafesindedir.', tipEn: '5-min walk from SW plaza.', art: 'mosque' },
+  's-40': { sar: '30–45 SAR', mid: 38, tipTr: 'Medine’den Mekke’ye geçerken taksi veya otobüsle ~15 dk; hızlı trenle gidilecekse önce uğranabilir.', tipEn: '~15 min from Medina en route to Mecca by taxi/bus.', art: 'miqat' },
+  's-41': { sar: '250–350 SAR (Gidiş-Dönüş)', mid: 300, tipTr: 'Medine’ye ~150 km; kafile otobüsü veya anlaşmalı günlük araçla ~2 saat.', tipEn: '~150 km from Medina; ~2 hrs by group bus or hired car.', art: 'uhud' },
+  's-42': { sar: '300–450 SAR (Gidiş-Dönüş)', mid: 375, tipTr: 'Medine’ye ~170 km; tam gün rehberli araç/tur önerilir.', tipEn: '~170 km north of Medina; full-day guided car recommended.', art: 'uhud' },
+  's-43': { sar: '200–300 SAR (Gidiş-Dönüş)', mid: 250, tipTr: 'Mekke’ye ~90 km (dağ yolu); anlaşmalı taksiyle ~1,5 saat.', tipEn: '~90 km from Mecca via mountain road; ~1.5 hrs by car.', art: 'hira' },
+};
+
+function defaultTransportFor(region: 'mekke' | 'medine' | 'siyer'): TransportMeta {
+  if (region === 'mekke') {
+    return {
+      sar: '15–25 SAR',
+      mid: 20,
+      tipTr: 'Mescid-i Haram çevresinden kısa taksi veya yürüyüşle ulaşılır.',
+      tipEn: 'Short taxi ride or walk from Masjid al-Haram area.',
+      art: 'mosque',
+    };
+  }
+  if (region === 'medine') {
+    return {
+      sar: '15–25 SAR',
+      mid: 20,
+      tipTr: 'Mescid-i Nebevî çevresinden taksi veya Uber/Careem ile ~10 dk.',
+      tipEn: '~10 min by taxi or Uber/Careem from Masjid al-Nabawi.',
+      art: 'quba',
+    };
+  }
+  return {
+    sar: '200–350 SAR (Gidiş-Dönüş)',
+    mid: 275,
+    tipTr: 'Şehir dışı siyer rotası; kafile aracı veya anlaşmalı özel araç önerilir.',
+    tipEn: 'Intercity Siyer route; group bus or hired car recommended.',
+    art: 'miqat',
+  };
+}
+
 export const SIYER_PLACES: SiyerPlace[] = RAW_47.map(
-  ([id, region, nameTr, nameEn, lat, lng, shortTr, shortEn, bodyTr, source]) => ({
-    id,
-    region,
-    nameTr,
-    nameEn,
-    lat,
-    lng,
-    shortTr,
-    shortEn,
-    topics: [
-      {
-        headingTr: 'Tarihî ve Manevi Önemi',
-        headingEn: 'Historical & Spiritual Significance',
-        bodyTr,
-        bodyEn: `${shortEn} Consult the reference below for full historical context.`,
-      },
-      {
-        headingTr: 'Ziyaret Adabı ve Pratik İpuçları',
-        headingEn: 'Visit Etiquette & Practical Tips',
-        bodyTr:
-          'Ziyarette sükûnet, dua ve salavatla bulunulur; ibadet niyetiyle güneşin dik olmadığı erken sabah veya ikindi sonrası saatler tercih edilmesi rahatlık sağlar.',
-        bodyEn:
-          'Visit with calmness, dua, and Salawat; early morning or late afternoon hours are most comfortable.',
-      },
-    ],
-    source,
-  })
+  ([id, region, nameTr, nameEn, lat, lng, shortTr, shortEn, bodyTr, source]) => {
+    const meta = CUSTOM_TRANSPORT[id] ?? defaultTransportFor(region);
+    return {
+      id,
+      region,
+      nameTr,
+      nameEn,
+      lat,
+      lng,
+      shortTr,
+      shortEn,
+      topics: [
+        {
+          headingTr: 'Tarihî ve Manevi Önemi',
+          headingEn: 'Historical & Spiritual Significance',
+          bodyTr,
+          bodyEn: `${shortEn} Consult the reference below for full historical context.`,
+        },
+        {
+          headingTr: 'Ziyaret Adabı ve Pratik İpuçları',
+          headingEn: 'Visit Etiquette & Practical Tips',
+          bodyTr:
+            'Ziyarette sükûnet, dua ve salavatla bulunulur; ibadet niyetiyle güneşin dik olmadığı erken sabah veya ikindi sonrası saatler tercih edilmesi rahatlık sağlar.',
+          bodyEn:
+            'Visit with calmness, dua, and Salawat; early morning or late afternoon hours are most comfortable.',
+        },
+      ],
+      source,
+      estimatedTaxiSar: meta.sar,
+      estimatedTaxiSarMid: meta.mid,
+      transportTipTr: meta.tipTr,
+      transportTipEn: meta.tipEn,
+      artVariant: meta.art,
+    };
+  }
 );
