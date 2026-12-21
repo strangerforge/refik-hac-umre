@@ -19,7 +19,7 @@ export function KaabaView2D3D({
 }) {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
   const [cameraAngle, setCameraAngle] = useState<'top' | 'side'>('side');
-  const [yaw, setYaw] = useState(-28);
+  const [yaw, setYaw] = useState(22);
   const [pitch, setPitch] = useState(-18);
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
@@ -57,7 +57,7 @@ export function KaabaView2D3D({
 
   const resetCamera = () => {
     setCameraAngle('side');
-    setYaw(-28);
+    setYaw(22);
     setPitch(-18);
   };
 
@@ -78,10 +78,14 @@ export function KaabaView2D3D({
   const clampedPct = Math.max(0, Math.min(100, lapProgressPct));
   const strokeDashoffset = circumference * (1 - clampedPct / 100);
 
-  // Start at Hajar al-Aswad (SE corner = -45 deg in standard math, moving CCW)
+  // Start at Hajar al-Aswad (SE corner = -45 deg in standard 2D top-down math, moving CCW)
   const rad = ((-45 + (clampedPct / 100) * 360) * Math.PI) / 180;
   const markerX = cx + r * Math.cos(rad);
   const markerY = cy - r * Math.sin(rad);
+
+  // 3D ground ring (front face = +Z/bottom of ring, Hajar al-Aswad = front-left corner at 135 deg, moving CCW across the door)
+  const rad3d = ((135 - (clampedPct / 100) * 360) * Math.PI) / 180;
+  const hajar3dRad = (135 * Math.PI) / 180;
 
   if (mode === 'say') {
     const yPos =
@@ -324,11 +328,23 @@ export function KaabaView2D3D({
                   transformStyle: 'preserve-3d',
                 }}
               >
+                {/* Fixed green start line marker aligned with Hajar al-Aswad (front-left corner) */}
                 <span
-                  className="absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-[#10B981] shadow"
+                  data-testid="kaaba-3d-start-line"
+                  className="absolute h-2.5 w-2.5 rounded-full border border-white/80 bg-[#10B981]/80"
                   style={{
-                    left: `${50 + 50 * Math.cos(rad)}%`,
-                    top: `${50 - 50 * Math.sin(rad)}%`,
+                    left: `${50 + 50 * Math.cos(hajar3dRad)}%`,
+                    top: `${50 + 50 * Math.sin(hajar3dRad)}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                />
+                {/* Moving pilgrim position marker (starts exactly at Hajar al-Aswad and moves CCW) */}
+                <span
+                  data-testid="kaaba-3d-pilgrim-marker"
+                  className="absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-[#E5B44B] shadow"
+                  style={{
+                    left: `${50 + 50 * Math.cos(rad3d)}%`,
+                    top: `${50 + 50 * Math.sin(rad3d)}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
                 />
@@ -343,19 +359,22 @@ export function KaabaView2D3D({
                   transformStyle: 'preserve-3d',
                 }}
               >
-                {/* Front Face (with Golden Kaaba Door + Kiswah Band + Hajar al-Aswad corner) */}
+                {/* Front Face (NE wall: Golden Door slightly toward Hajar al-Aswad + Hajar al-Aswad on LEFT corner) */}
                 <div
                   className="absolute inset-0 border border-[#D4A238]/60 bg-gradient-to-b from-[#161920] via-[#0A0D12] to-[#05070A]"
                   style={{ transform: 'translateZ(42px)' }}
                 >
                   <div className="mt-4 h-3 w-full border-y border-[#F2CF73]/80 bg-gradient-to-r from-[#A6781E] via-[#F2CF73] to-[#A6781E]" />
-                  {/* Golden Door (Bab al-Kaaba) */}
+                  {/* Golden Door (Bab al-Kaaba) — positioned slightly closer to Hajar al-Aswad (left corner) */}
                   <div
-                    className="mx-auto mt-3 h-9 w-5 rounded-t-md border border-[#F2CF73] bg-gradient-to-b from-[#E8BF5A] to-[#8C6114] shadow-inner"
+                    className="ml-6 mt-3 h-9 w-5 rounded-t-md border border-[#F2CF73] bg-gradient-to-b from-[#E8BF5A] to-[#8C6114] shadow-inner"
                     aria-hidden="true"
                   />
-                  {/* Hajar al-Aswad corner indicator */}
-                  <span className="absolute right-0.5 bottom-1 h-2.5 w-2.5 rounded-full border border-white/80 bg-[#10B981]" />
+                  {/* Hajar al-Aswad on the LEFT corner of the door wall (East/SE corner) */}
+                  <span
+                    data-testid="kaaba-3d-hajar-aswad"
+                    className="absolute left-0.5 bottom-1 h-2.5 w-2.5 rounded-full border border-white/90 bg-[#10B981] shadow"
+                  />
                 </div>
 
                 {/* Back Face */}
@@ -407,7 +426,7 @@ export function KaabaView2D3D({
             </span>
             <div className="pointer-events-none absolute right-2.5 bottom-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] text-[#F7F3EA]/90">
               <span className="inline-block h-2 w-2 rounded-full bg-[#10B981]" />
-              <span>Hacerülesved</span>
+              <span>{lang === 'tr' ? 'Hacerülesved (Başlangıç)' : 'Hajar al-Aswad (Start)'}</span>
             </div>
           </div>
 

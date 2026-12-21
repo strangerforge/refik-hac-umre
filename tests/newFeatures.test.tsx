@@ -202,6 +202,10 @@ describe('Refik New Features (Items 1, 3, 5, 6, 7, 8, 9a, 9b, 10)', () => {
     expect(region).toBeInTheDocument();
     expect(screen.getByText('3/7')).toBeInTheDocument();
     expect(screen.getByText(/Döndürmek için sürükleyin/i)).toBeInTheDocument();
+    // Hajar al-Aswad must be on the LEFT corner of the Kaaba door wall (not right)
+    const hajarDot = screen.getByTestId('kaaba-3d-hajar-aswad');
+    expect(hajarDot.className).toContain('left-0.5');
+    expect(hajarDot.className).not.toContain('right-0.5');
 
     const down = createEvent.pointerDown(region);
     Object.defineProperties(down, {
@@ -222,11 +226,11 @@ describe('Refik New Features (Items 1, 3, 5, 6, 7, 8, 9a, 9b, 10)', () => {
     fireEvent.pointerUp(region);
 
     await waitFor(() => {
-      expect(screen.getByText('20°')).toBeInTheDocument();
+      expect(screen.getByText('70°')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /3B açıyı sıfırla/i }));
-    expect(screen.getByText('-28°')).toBeInTheDocument();
+    expect(screen.getByText('22°')).toBeInTheDocument();
   });
 
   it('Item 7: renders battery & TTS help tips in Settings and TawafCounterScreen', () => {
